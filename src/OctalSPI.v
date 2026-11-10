@@ -287,7 +287,7 @@ module OctalSPI #(
     end
 
 
-    always @(posedge clk or negedge reset_neg) begin : data_register
+    always @(posedge clk) begin : data_register
         if (~reset_neg) begin
             data_out_reg <= 0;
             recieved_next_byte_reg <= 0;
