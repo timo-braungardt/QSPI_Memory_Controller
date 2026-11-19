@@ -98,9 +98,13 @@ module OctalSPIController #(
 
     // Data Bus
     reg  [    DATA_WIDTH-1 : 0] write_data_reg;
+    reg  [    DATA_WIDTH-1 : 0] write_data_nxt;
     reg  [      STRB_WIDTH-1:0] write_data_byte_mask_reg;
+    reg  [      STRB_WIDTH-1:0] write_data_byte_mask_nxt;
     reg                         write_valid_reg;
+    reg                         write_valid_nxt;
     reg                         write_last_word_reg;
+    reg                         write_last_word_nxt;
     wire                        is_transmitter_write_ready;
 
     assign o_write_ready = (is_transmitter_write_ready && (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1))) || !write_valid_reg;
@@ -217,11 +221,13 @@ module OctalSPIController #(
     assign o_read_data = data_read_reg;
 
 
-    integer delay_fsm;  // ToDo: make this more beautifull - the state machine probably needs multiple delays. (issue #10)
+    integer delay_fsm_reg;  // ToDo: make this more beautifull - the state machine probably needs multiple delays. (issue #10)
+    integer delay_fsm_nxt;
     always @(*) begin : control_logic
         address_nxt = address_reg;
         opcode_nxt = opcode_reg;
         control_state_nxt = control_state_reg;
+        delay_fsm_nxt = 0;
 
         case (control_state_reg)
             IDLE: begin
@@ -248,7 +254,9 @@ module OctalSPIController #(
             end
 
             WAIT: begin
-                if (delay_fsm == DELAY_CYCLES) begin
+                delay_fsm_nxt = delay_fsm_reg + 1;
+
+                if (delay_fsm_reg == DELAY_CYCLES) begin
                     control_state_nxt = (config_is_config_operation) ? WRITE_CONFIG : WRITE;
                     opcode_nxt = (config_is_config_operation) ? OPCODE_WRITE_ANY_REG : OPCODE_WRITE;
                 end
@@ -274,16 +282,12 @@ module OctalSPIController #(
             address_reg <= 0;
             opcode_reg <= 0;
             config_is_config_operation <= 1'b0;
-            delay_fsm <= 0;
+            delay_fsm_reg <= 0;
         end else begin
             address_reg <= address_nxt;
             opcode_reg <= opcode_nxt;
             control_state_reg <= control_state_nxt;
-            delay_fsm <= 0;
-
-            if (control_state_reg == WAIT) begin
-                delay_fsm <= delay_fsm + 1;
-            end
+            delay_fsm_reg <= delay_fsm_nxt;
         end
     end
 
@@ -296,6 +300,10 @@ module OctalSPIController #(
         write_last_byte_nxt = write_last_byte_reg;
         read_last_byte_nxt = read_last_byte_reg;
         config_data_nxt = config_data_reg;
+        write_data_nxt = write_data_reg;
+        write_data_byte_mask_nxt = write_data_byte_mask_reg;
+        write_valid_nxt = write_valid_reg;
+        write_last_word_nxt = write_last_word_reg;
 
         // select which byte is transfered to the transmitter
         byte_pointer      = write_data_reg[byte_index_reg*8+:8]; // ToDo: has to be muxed with config data (issue #14)
@@ -335,6 +343,13 @@ module OctalSPIController #(
             write_last_byte_nxt = 0;
             read_last_byte_nxt = 0;
         end
+
+        if (o_write_ready) begin
+            write_data_nxt = i_write_data;
+            write_data_byte_mask_nxt = i_write_data_word_mask;
+            write_valid_nxt = i_write_valid;
+            write_last_word_nxt = i_write_last_word;
+        end
     end
 
     // problem: when an unalligned read is done, some old data still resides in the read register
@@ -349,20 +364,13 @@ module OctalSPIController #(
         read_last_byte_reg <= read_last_byte_nxt;
         config_data_reg <= config_data_nxt;
         data_read_reg <= data_read_reg;
-        write_data_reg <= write_data_reg;
-        write_data_byte_mask_reg <= write_data_byte_mask_reg;
-        write_valid_reg <= write_valid_reg;
-        write_last_word_reg <= write_last_word_reg;
+        write_data_reg <= write_data_nxt;
+        write_data_byte_mask_reg <= write_data_byte_mask_nxt;
+        write_valid_reg <= write_valid_nxt;
+        write_last_word_reg <= write_last_word_nxt;
 
         if (read_ready) begin
             data_read_reg[byte_index_reg*8+:8] <= read_byte;
-        end
-
-        if (o_write_ready) begin
-            write_data_reg <= i_write_data;
-            write_data_byte_mask_reg <= i_write_data_word_mask;
-            write_valid_reg <= i_write_valid;
-            write_last_word_reg <= i_write_last_word;
         end
 
         if (!reset_neg) begin

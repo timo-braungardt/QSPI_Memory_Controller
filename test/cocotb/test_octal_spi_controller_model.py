@@ -4,6 +4,7 @@ import cocotb
 from cocotb_tools.runner import get_runner
 from cocotb.triggers import Timer, RisingEdge, FallingEdge, ClockCycles, First
 from cocotb.clock import Clock
+from cocotb.handle import Immediate
 from HelperClasses import DummyData, MemoryModelHelper, DataHandler
 from unittest import SkipTest
 
@@ -53,21 +54,21 @@ def check_write_enable(dut):
 
 
 def config_transaction(dut, opcode, address=0):
-    dut.i_address.value = address
-    dut.i_last.value = False
-    dut.i_write_valid.value = False
-    dut.i_write_enable.value = False
+    dut.i_address.value = Immediate(address)
+    dut.i_last.value = Immediate(False)
+    dut.i_write_valid.value = Immediate(False)
+    dut.i_write_enable.value = Immediate(False)
 
     if opcode == OPCODE.write:
-        dut.i_write_valid.value = True
-        dut.i_write_enable.value = True
+        dut.i_write_valid.value = Immediate(True)
+        dut.i_write_enable.value = Immediate(True)
 
     if opcode == OPCODE.read:
-        dut.i_write_enable.value = False
+        dut.i_write_enable.value = Immediate(False)
 
     if opcode == OPCODE.read_id:
         dut.i_address.value = 0
-        dut.i_write_enable.value = False
+        dut.i_write_enable.value = Immediate(False)
 
 
 @cocotb.test()
