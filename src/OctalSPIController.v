@@ -27,6 +27,7 @@ module OctalSPIController #(
     input  [ADDRESS_LENGTH-1:0] i_address,
     /* verilator lint_on UNUSEDSIGNAL */
     input                       i_write_enable,
+
     input                       i_write_last_word,
     input                       i_write_valid,
     input  [    STRB_WIDTH-1:0] i_write_data_word_mask,
