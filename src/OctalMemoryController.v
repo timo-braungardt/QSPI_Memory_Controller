@@ -80,6 +80,8 @@ module OctalMemoryController #(
     wire axi_write_enable;
     wire axi_last_word;
     wire axi_start_transaction;
+    wire  [    STRB_WIDTH-1:0] axi_wstrb;
+    wire axi_write_vaild;
 
 
     OctalSPIController #(
@@ -96,7 +98,7 @@ module OctalMemoryController #(
         .i_write_last_word(axi_last_word),
         .i_write_valid(axi_write_vaild),
         .i_write_data(axi_write_data),
-        .i_write_data_word_mask(axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
+        .i_write_data_word_mask(~axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
         .o_write_ready(spi_next_word),
         
         .i_read_last_word(axi_read_last_word),
@@ -129,7 +131,7 @@ module OctalMemoryController #(
         .STRB_WIDTH(STRB_WIDTH)
     ) AXI_Interface (
         .clk(clk),
-        .rst_neg(reset_neg),
+        .reset_neg(reset_neg),
 
         // Control Interface Pins
         .o_start_transaction(axi_start_transaction),

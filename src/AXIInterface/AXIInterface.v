@@ -17,7 +17,7 @@ module AXIInterface #(
     output                  o_write_enable,
 
     output                  o_write_last_word,
-    output [STRB_WIDTH-1:0] o_write_valid,
+    output                  o_write_valid,
     output [DATA_WIDTH-1:0] o_write_data,
     output [STRB_WIDTH-1:0] o_write_data_word_mask,
     input                   i_write_word_ready,
@@ -78,10 +78,52 @@ module AXIInterface #(
     /* verilator lint_on UNUSEDSIGNAL */
 );
 
+
+    wire write_request_pending;
+    wire write_data_transfer_finnished;
+    wire write_transaction_finnished;
+
+    wire [   ID_WIDTH-1:0] write_id;
+    wire [ ADDR_WIDTH-1:0] write_address;
+    wire [            7:0] write_length;
+    wire [            2:0] write_size;
+
+
+    wire read_request_pending;
+
+    wire [ ADDR_WIDTH-1:0] read_address;
+
+    // read before write if both arrive at the same time
+    wire read_data_ready;
+    assign read_data_ready = read_request_pending;
+    wire write_data_ready;
+    assign write_data_ready = (write_request_pending && !read_request_pending);
+
+    wire write_send_response;
+    assign write_send_response = (write_request_pending && write_data_transfer_finnished);
+
+
+    // outputs
+    assign o_write_enable = write_data_ready;
+    assign o_address = (write_data_ready) ? write_address : read_address;
+    assign o_start_transaction = write_data_ready;  // ToDo: this is not good - should be strobe and no (issue #14)
+
+
     AXIWriteRequest #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .ID_WIDTH  (ID_WIDTH)
     ) AXIWriteRequestInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
+        .o_write_request_valid(write_request_pending),
+        .i_write_transaction_finished(write_transaction_finnished),
+
+        .o_write_id(write_id),
+        .o_write_address(write_address),
+        .o_write_length(write_length),
+        .o_write_size(write_size),
+
         .i_axi_awvalid(s_axi_awvalid),
         .o_axi_awready(s_axi_awready),
         .i_axi_awid(s_axi_awid),
@@ -99,6 +141,19 @@ module AXIInterface #(
         .DATA_WIDTH(DATA_WIDTH),
         .STRB_WIDTH(STRB_WIDTH)
     ) AXIWriteDataInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
+        .o_finished_data_transfer(write_data_transfer_finnished),
+        .i_write_transaction_finished(write_transaction_finnished),
+        .i_start_write(write_data_ready),
+
+        .o_write_data_valid(o_write_valid),
+        .i_write_memory_ready(i_write_word_ready),
+        .o_write_data(o_write_data),
+        .o_write_strobe(o_write_data_word_mask),
+        .o_write_last(o_write_last_word),
+
         .i_axi_wvalid(s_axi_wvalid),
         .o_axi_wready(s_axi_wready),
         .i_axi_wdata (s_axi_wdata),
@@ -110,6 +165,14 @@ module AXIInterface #(
     AXIWriteResponse #(
         .ID_WIDTH(ID_WIDTH)
     ) AXIWriteResponseInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
+        .i_send_response(write_send_response),
+        .o_transaction_finished(write_transaction_finnished),
+
+        .i_id(write_id),
+
         .o_axi_bvalid(s_axi_bvalid),
         .i_axi_bready(s_axi_bready),
         .o_axi_bid(s_axi_bid),
@@ -121,6 +184,11 @@ module AXIInterface #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .ID_WIDTH  (ID_WIDTH)
     ) AXIReadRequestInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
+        .o_read_request_valid(read_request_pending),
+
         .i_axi_arvalid(s_axi_arvalid),
         .o_axi_arready(s_axi_arready),
         .i_axi_arid(s_axi_arid),
@@ -138,6 +206,9 @@ module AXIInterface #(
         .DATA_WIDTH(DATA_WIDTH),
         .ID_WIDTH  (ID_WIDTH)
     ) AXIReadDataInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
         .o_axi_rvalid(s_axi_rvalid),
         .i_axi_rready(s_axi_rready),
         .o_axi_rid(s_axi_rid),
