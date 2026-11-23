@@ -75,7 +75,7 @@ module OctalMemoryController #(
     wire spi_next_word;
     wire spi_recieved_next_word;
     wire [ADDR_WIDTH-1:0] axi_address;
-    wire [DATA_WIDTH-1:0] axi_read_data;
+    wire [DATA_WIDTH-1:0] spi_read_data;
     wire [DATA_WIDTH-1:0] axi_write_data;
     wire axi_write_enable;
     wire axi_last_word;
@@ -93,13 +93,18 @@ module OctalMemoryController #(
 
         .i_address(axi_address),
         .i_write_enable(axi_write_enable),
-        .i_last_word(axi_last_word),
+        .i_write_last_word(axi_last_word),
+        .i_write_valid(axi_write_vaild),
         .i_write_data(axi_write_data),
-        .i_write_data_word_mask(~s_axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
-        .o_read_data(axi_read_data),
-        .o_busy(spi_busy),
-        .o_next_word(spi_next_word),
+        .i_write_data_word_mask(axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
+        .o_write_ready(spi_next_word),
+        
+        .i_read_last_word(axi_read_last_word),
+        .i_read_ready(axi_read_ready),
+        .o_read_data(spi_read_data),
         .o_read_valid(spi_recieved_next_word),
+        
+        .o_busy(spi_busy),
 
         // SPI Pins
         .o_bus_clock(o_spi_bus_clock),
@@ -127,15 +132,22 @@ module OctalMemoryController #(
         .rst_neg(reset_neg),
 
         // Control Interface Pins
-        .i_write_word_ready(spi_next_word),
-        .i_read_word_ready(spi_recieved_next_word),
-        .i_busy(spi_busy),
-        .o_last_word(axi_last_word),
-        .o_write_enable(axi_write_enable),
         .o_start_transaction(axi_start_transaction),
         .o_address(axi_address),
+        .o_write_enable(axi_write_enable),
+
+        .o_write_last_word(axi_last_word),
+        .o_write_valid(axi_write_vaild),
         .o_write_data(axi_write_data),
-        .i_read_data(axi_read_data),
+        .o_write_data_word_mask(axi_wstrb),
+        .i_write_word_ready(spi_next_word),
+
+        .o_read_last_word(axi_read_last_word),
+        .o_read_ready(axi_read_ready),
+        .i_read_data(spi_read_data),
+        .i_read_valid(spi_recieved_next_word),
+
+        .i_busy(spi_busy),
 
         // AXI Pins
         .s_axi_awid(s_axi_awid),
