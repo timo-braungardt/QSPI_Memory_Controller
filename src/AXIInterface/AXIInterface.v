@@ -89,15 +89,19 @@ module AXIInterface #(
     wire [            2:0] write_size;
 
 
-    wire read_request_pending;
+    wire read_request_trigger;
+    wire read_transaction_finnished;
 
+    wire [   ID_WIDTH-1:0] read_id;
     wire [ ADDR_WIDTH-1:0] read_address;
+    wire [            7:0] read_length;
+    wire [            2:0] read_size;
 
     // read before write if both arrive at the same time
     wire read_data_ready;
-    assign read_data_ready = read_request_pending;
+    assign read_data_ready = read_request_trigger;
     wire write_data_ready;
-    assign write_data_ready = (write_request_pending && !read_request_pending);
+    assign write_data_ready = (write_request_pending && !read_request_trigger);
 
     wire write_send_response;
     assign write_send_response = (write_request_pending && write_data_transfer_finnished);
@@ -106,7 +110,7 @@ module AXIInterface #(
     // outputs
     assign o_write_enable = write_data_ready;
     assign o_address = (write_data_ready) ? write_address : read_address;
-    assign o_start_transaction = write_data_ready;  // ToDo: this is not good - should be strobe and no (issue #14)
+    assign o_start_transaction = (write_data_ready || read_data_ready);  // ToDo: this is not good - should be strobe and no (issue #14)
 
 
     AXIWriteRequest #(
@@ -187,7 +191,12 @@ module AXIInterface #(
         .clk(clk),
         .reset_neg(reset_neg),
 
-        .o_read_request_valid(read_request_pending),
+        .o_read_request_trigger(read_request_trigger),
+        .i_read_transaction_finished(read_transaction_finnished),
+        .o_read_id(read_id),
+        .o_read_address(read_address),
+        .o_read_length(read_length),
+        .o_read_size(read_size),
 
         .i_axi_arvalid(s_axi_arvalid),
         .o_axi_arready(s_axi_arready),
@@ -208,6 +217,15 @@ module AXIInterface #(
     ) AXIReadDataInstance (
         .clk(clk),
         .reset_neg(reset_neg),
+
+        .i_start_read(read_request_trigger),
+        .i_id(read_id),
+        .i_read_length(read_length),
+        .i_read_data(i_read_data),
+        .i_read_data_valid(i_read_valid),
+        .o_read_ready(o_read_ready),
+        .o_read_last(o_read_last_word),
+        .o_finished_data_transfer(read_transaction_finnished),
 
         .o_axi_rvalid(s_axi_rvalid),
         .i_axi_rready(s_axi_rready),
