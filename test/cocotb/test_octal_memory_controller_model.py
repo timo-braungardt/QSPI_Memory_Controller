@@ -169,7 +169,7 @@ async def write_byte_masking(dut):
     addr = 0x0010
     
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, [0]*4)
-    
+
     await axi_master.write(addr+1, b'\xAA\xBB')   # WSTRB = 0b0110
     if dut.Controller.spi_busy.value == True:
         await FallingEdge(dut.Controller.spi_busy)

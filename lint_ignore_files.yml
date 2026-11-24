@@ -5,6 +5,7 @@ files:
   - src/QuadMemoryController.v
   - src/OctalSPIController.v
   - src/OctalMemoryController.v
+  - src/AXIInterface/AXIInterface.v
   - test/cocotb_wrapper/AXI_SPI_wrapper.v
   - test/cocotb_wrapper/HyperRAM_wrapper.v
   - test/cocotb_wrapper/SPI_wrapper.v

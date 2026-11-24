@@ -14,16 +14,16 @@ module AXIWriteRequest #(
     output [           7:0] o_write_length,
     output [           2:0] o_write_size,
 
-    input i_axi_awvalid,
-    output o_axi_awready,
-    input [ID_WIDTH-1:0] i_axi_awid,
-    input [ADDR_WIDTH-1:0] i_axi_awaddr,
-    input [7:0] i_axi_awlen,  // length of the transaction in words
-    input [2:0] i_axi_awsize,  // number of bytes per transfer (1, 2, 4, 8, 16, 32, 64, 128)
-    input [1:0] i_axi_awburst,
-    input i_axi_awlock,
-    input [3:0] i_axi_awcache,
-    input [2:0] i_axi_awprot
+    input                   i_axi_awvalid,
+    output                  o_axi_awready,
+    input  [  ID_WIDTH-1:0] i_axi_awid,
+    input  [ADDR_WIDTH-1:0] i_axi_awaddr,
+    input  [           7:0] i_axi_awlen,  // length of the transaction in words
+    input  [           2:0] i_axi_awsize,  // number of bytes per transfer (1, 2, 4, 8, 16, 32, 64, 128)
+    input  [           1:0] i_axi_awburst,
+    input                   i_axi_awlock,
+    input  [           3:0] i_axi_awcache,
+    input  [           2:0] i_axi_awprot
 );
 
     reg [  ID_WIDTH-1:0] id_reg;
