@@ -168,12 +168,15 @@ async def write_byte_masking(dut):
     addr = 0x0010
     
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, [0]*4)
-    await axi_master.write(addr+1, b'\xAA\xBB')   # WSTRB = 0b0110
-    await axi_master.write(addr+3, b'\xCC')       # WSTRB = 0b1000
     
+    await axi_master.write(addr+1, b'\xAA\xBB')   # WSTRB = 0b0110
     if dut.Controller.spi_busy.value == True:
         await FallingEdge(dut.Controller.spi_busy)
-
+    await T_rwr
+    
+    await axi_master.write(addr+3, b'\xCC')       # WSTRB = 0b1000
+    if dut.Controller.spi_busy.value == True:
+        await FallingEdge(dut.Controller.spi_busy)
     await T_rwr
     
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, 8)
@@ -198,8 +201,13 @@ def test_octal_memory_controller_model(wave=False):
     sources = [
         proj_path / "../../src/OctalSPIController.v",
         proj_path / "../../src/OctalSPITransmitter.v",
-        proj_path / "../../src/AXIInterface.v",
         proj_path / "../../src/OctalMemoryController.v",
+        proj_path / "../../src/AXIInterface/AXIInterface.v",
+        proj_path / "../../src/AXIInterface/AXIWriteRequest.v",
+        proj_path / "../../src/AXIInterface/AXIWriteData.v",
+        proj_path / "../../src/AXIInterface/AXIWriteResponse.v",
+        proj_path / "../../src/AXIInterface/AXIReadRequest.v",
+        proj_path / "../../src/AXIInterface/AXIReadData.v",
         proj_path / "../../test/cocotb_wrapper/Octal_Memory_Controller_wrapper.v",
         proj_path / required_file,
     ]
