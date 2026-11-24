@@ -2,6 +2,7 @@ import os
 import logging
 from pathlib import Path
 import random
+import itertools
 import pytest
 import cocotb
 from cocotb_tools.runner import get_runner
@@ -184,6 +185,66 @@ async def write_byte_masking(dut):
     assert memory_data[1] == 0xAA
     assert memory_data[2] == 0xBB
     assert memory_data[3] == 0xCC
+
+
+@cocotb.test()
+@cocotb.parametrize(params=[(128, 0x0300)])
+async def write_idle_cycles_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    test_data = DummyData(num_bytes)
+    pause_pattern = itertools.cycle([1, 1, 1, 0])
+
+    axi_master.write_if.w_channel.set_pause_generator(pause_pattern)
+
+    timeout = Timer(200, unit="us")
+    write_task = cocotb.start_soon(axi_master.write(addr, test_data.get_test_array()))
+    trigger = await First(write_task, timeout)
+    assert trigger != timeout
+    if dut.Controller.spi_busy.value == True:
+        await FallingEdge(dut.Controller.spi_busy)
+
+    await T_rwr
+
+    test_array = test_data.get_test_array()
+    
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, num_bytes)
+    assert memory_data == test_array
+
+
+@cocotb.test()
+@cocotb.parametrize(params=[(128, 0x0500)])
+async def read_idle_cycles_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    test_data = DummyData(num_bytes)
+    pause_pattern = itertools.cycle([0, 0, 0, 0, 1])
+
+    axi_master.read_if.r_channel.set_pause_generator(pause_pattern)
+
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
+
+    timeout = Timer(200, unit="us")
+    read_task = cocotb.start_soon(axi_master.read(addr, num_bytes))
+    trigger = await First(read_task, timeout)
+    assert trigger != timeout
+    if dut.Controller.spi_busy.value == True:
+        timeout = Timer(100, unit="us")
+        await First(FallingEdge(dut.Controller.spi_busy), timeout)
+    data = read_task.result()
+    assert list(data.data) == test_data.get_test_array()
 
 
 def test_octal_memory_controller_model(wave=False):
