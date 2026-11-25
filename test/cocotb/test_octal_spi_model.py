@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import itertools
 import cocotb
 from cocotb_tools.runner import get_runner
 from cocotb.triggers import Timer, RisingEdge, FallingEdge, ClockCycles, First
@@ -222,6 +223,39 @@ async def read_burst_test(dut, length):
 
     assert len(handler._data._array) == test_data.num_bytes
     assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test()
+@cocotb.parametrize(length=[6, 7])
+async def write_paused_burst_test(dut, length):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+    address = 0x002000
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, [0xff]*(length+1))
+
+    config_transaction(dut, OPCODE.write_enable)
+    handler = DataHandler(dut, test_data)
+    handler.start_write(pause_pattern=itertools.cycle([0, 1, 1, 0]))
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    await T_rwr
+
+    assert check_write_enable(dut)
+
+    config_transaction(dut, OPCODE.write, address=address)
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes +1)
+    extended_test_data = test_data.get_test_array()
+    extended_test_data.append(0xff)
+    assert memory_data == extended_test_data
 
 
 # @cocotb.test()

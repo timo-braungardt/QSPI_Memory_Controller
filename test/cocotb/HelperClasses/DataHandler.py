@@ -1,3 +1,4 @@
+import itertools
 import cocotb
 from cocotb.triggers import RisingEdge
 from cocotb.handle import Immediate
@@ -11,10 +12,14 @@ class DataHandler:
         self._data = data
         self._bus_width = bus_width
 
-    async def _run_write(self, byte_mask):
+    async def _run_write(self, byte_mask, pause_pattern=None):
+        if pause_pattern == None:
+            pause_pattern = itertools.cycle([1])    # no pauses
+
         index = 0
+        is_valid = next(pause_pattern)
         try:
-            self._interface.i_write_valid.value = Immediate(1)
+            self._interface.i_write_valid.value = Immediate(is_valid)
             self._interface.i_write_data.value = Immediate(self._data.get_test_number_word(0, width=self._bus_width))
             self._interface.i_write_data_mask.value = Immediate(byte_mask)
             self._interface.i_last.value = Immediate((self._data.num_bytes <= self._bus_width))
@@ -22,7 +27,11 @@ class DataHandler:
             while index < self._data.num_bytes:
                 await RisingEdge(self._interface.clk)
                 if self._interface.o_write_ready.value == 1:
-                    index += self._bus_width
+                    if is_valid:
+                        index += self._bus_width
+
+                    is_valid = next(pause_pattern)
+                    self._interface.i_write_valid.value = is_valid
                     self._interface.i_write_data.value = self._data.get_test_number_word(
                         index, width=self._bus_width
                     )
@@ -64,9 +73,9 @@ class DataHandler:
             self._interface.i_write_data_mask.value = 0
             self._interface.i_last.value = True
 
-    def start_write(self, byte_mask=0):
+    def start_write(self, byte_mask=0, pause_pattern=None):
         assert self._task is None, "Driver is already running!"
-        self._task = cocotb.start_soon(self._run_write(byte_mask))
+        self._task = cocotb.start_soon(self._run_write(byte_mask, pause_pattern))
 
     def start_read(self, num_bytes, bus_width=1):
         assert self._task is None, "Driver is already running!"
