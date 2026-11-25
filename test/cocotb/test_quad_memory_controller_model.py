@@ -155,4 +155,4 @@ def test_quad_memory_controller_model(wave=False):
 
 
 if __name__ == "__main__":
-    test_memory_controller_model(True)
+    test_quad_memory_controller_model(True)

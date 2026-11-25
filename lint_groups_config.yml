@@ -6,8 +6,8 @@ groups:
       - src/AXIInterface/AXIWriteRequest.v
       - src/AXIInterface/AXIWriteData.v
       - src/AXIInterface/AXIWriteResponse.v
-      - src/AXIInterface/AXIRequest.v
-      - src/AXIInterface/AXIData.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
   - top: Basic_AXI_SPI
     files: 
       - experimental/Basic_AXI_SPI.v
@@ -31,8 +31,8 @@ groups:
       - src/AXIInterface/AXIWriteRequest.v
       - src/AXIInterface/AXIWriteData.v
       - src/AXIInterface/AXIWriteResponse.v
-      - src/AXIInterface/AXIRequest.v
-      - src/AXIInterface/AXIData.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
   - top: OctalSPIController
     files: 
       - src/OctalSPIController.v
