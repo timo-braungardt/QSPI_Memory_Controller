@@ -48,22 +48,15 @@ module AXIInterface #(
     input wire rst_neg,
 
     // Control Interface Pins
+    input  wire                  i_write_word_ready,
+    input  wire                  i_read_word_ready,
+    input  wire                  i_busy,
+    output wire                  o_last_word,
+    output wire                  o_write_enable,
     output wire                  o_start_transaction,
     output wire [ADDR_WIDTH-1:0] o_address,
-    output wire                  o_write_enable,
-
-    output wire                  o_write_last_word,
-    output wire [STRB_WIDTH-1:0] o_write_valid,
     output wire [DATA_WIDTH-1:0] o_write_data,
-    output wire [STRB_WIDTH-1:0] o_write_data_word_mask,
-    input  wire                  i_write_word_ready,
-
-    output wire                  o_read_last_word,
-    output wire                  o_read_ready,
     input  wire [DATA_WIDTH-1:0] i_read_data,
-    input wire                   i_read_valid,
-
-    input  wire                  i_busy,
 
     /* verilator lint_off UNUSEDSIGNAL */
     // AXI Pins
@@ -176,7 +169,8 @@ module AXIInterface #(
     wire [VALID_ADDR_WIDTH-1:0] write_addr_valid = VALID_ADDR_WIDTH'(write_addr_reg >> SHIFT_ADDR_BY);
 
     assign s_axi_awready = s_axi_awready_reg;
-    assign s_axi_wready = s_axi_wready_reg; // todo: rework axi-datapath (issue #14)
+    //assign s_axi_wready = s_axi_wready_reg; // todo: rework axi-datapath (issue #14)
+    assign s_axi_wready = i_write_word_ready; // the signal has to be passed through immediately from the controller to the axi interface - otherwise we have a clock cycle delay
     assign s_axi_bid = s_axi_bid_reg;
     assign s_axi_bresp = 2'b00;
     assign s_axi_bvalid = s_axi_bvalid_reg;
