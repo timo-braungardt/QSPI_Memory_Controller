@@ -89,20 +89,20 @@ module AXIReadData #(
             STATE_READ: begin
                 state_nxt = STATE_READ;
                 valid_nxt = valid_reg;
-                data_nxt = data_nxt;
+                data_nxt = data_reg;
                 response_nxt = response_reg;
                 count_transfer_nxt = count_transfer_reg;
                 last_nxt = last_reg;
 
-                // handshake on the interface side  ToDo: this is weird (issue #14)
-                if (i_axi_rready)
-                    valid_nxt = i_read_data_valid;
-
-                // handshake on the memory side
-                if (i_read_data_valid && o_read_ready) begin
+                if (o_read_ready) begin
+                    valid_nxt = i_read_data_valid;  // this sets valid to 0 when no new data is available
                     data_nxt = i_read_data;
                     response_nxt = RESPONSE_OKAY;
-                    count_transfer_nxt = count_transfer_reg -1;
+                end
+
+                // check for the handshake
+                if (i_read_data_valid && o_read_ready) begin
+                    count_transfer_nxt = count_transfer_reg - 1;
                     last_nxt = (count_transfer_reg == 0 || last_reg);
                 end
 

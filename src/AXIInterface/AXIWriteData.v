@@ -73,7 +73,7 @@ module AXIWriteData #(
                 valid_nxt = valid_reg;
                 last_nxt  = last_reg;
 
-                if (o_axi_wready && i_axi_wvalid) begin
+                if (o_axi_wready) begin
                     valid_nxt  = i_axi_wvalid;
                     data_nxt   = i_axi_wdata;
                     strobe_nxt = i_axi_wstrb;
