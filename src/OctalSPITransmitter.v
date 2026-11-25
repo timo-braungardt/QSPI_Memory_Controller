@@ -67,6 +67,8 @@ module OctalSPITransmitter #(
     (* dont_touch = "true" *)
     reg read_valid_reg;
     reg read_valid_nxt;
+    reg write_valid_reg_p2;
+    reg write_valid_nxt_p2;
 
     reg has_latency_reg;
     reg has_latency_nxt;
@@ -158,9 +160,19 @@ module OctalSPITransmitter #(
         bus_clock_nxt = 1'b0;
         bus_clock_p2_nxt = 1'b0;
 
-        if (state_reg != IDLE & state_reg != CS_LOW & state_reg != CS_HIGH & state_reg != FINISH) begin
+        if (    state_reg == SEND_OPCODE  || 
+                state_reg == SEND_ADDRESS || 
+                state_reg == WAIT_LATENCY || 
+               (state_reg == SEND_DATA && (write_valid_reg_p2 || write_last_byte_reg_p2)) || 
+               (state_reg == RECEIVE_DATA && i_read_ready)
+            ) begin
             bus_clock_nxt = ~bus_clock_reg;
             bus_clock_p2_nxt = bus_clock_reg;
+        end else begin
+            if (state_reg == SEND_DATA || state_reg == RECEIVE_DATA) begin
+                bus_clock_nxt = bus_clock_reg;
+                bus_clock_p2_nxt = bus_clock_p2_reg;
+            end
         end
     end
 
@@ -289,6 +301,7 @@ module OctalSPITransmitter #(
         write_valid_nxt = write_valid_reg;
         write_last_byte_nxt = write_last_byte_reg;
         write_last_byte_nxt_p2 = write_last_byte_reg_p2;   // this signal shows if the current byte on the bus is the last ToDo: can we do this without this value? (issue #14)
+        write_valid_nxt_p2 = write_valid_reg_p2;
 
         case (state_reg)
             SEND_OPCODE: begin
@@ -300,8 +313,16 @@ module OctalSPITransmitter #(
                 data_out_nxt[i] = i_address[{count_reg[1:0], i[2:0]}];
             end
 
+            // the delayed valid signal has to be set prior to the SEND_DATA state, otherwise the first output is not clocked
+            // because the data is output after the first clock edge in the SEND_STATE, but the clock handling also checks on
+            // the first clock edge, if the output is valid and then swallows the first clock edge
+            WAIT_LATENCY: begin
+                write_valid_nxt_p2 = write_valid_reg;
+            end
+
             SEND_DATA: begin
                 data_out_nxt = write_data_reg;
+                write_valid_nxt_p2 = write_valid_reg;
                 // if we wrote the last byte and we wrote an uneven ammount of bytes, we have to mask the next byte transfer
                 if (write_last_byte_reg_p2 & ~is_transfer_even & count_reg == 0)
                     data_strobe_out_nxt = 1'b1;
@@ -336,6 +357,7 @@ module OctalSPITransmitter #(
     always @(posedge clk) begin : data_register
         if (~reset_neg) begin
             data_out_reg <= 0;
+            write_valid_reg_p2 <= 0;
             read_valid_reg <= 0;
             data_read_reg <= 0;
             write_data_reg <= 0;
@@ -354,6 +376,7 @@ module OctalSPITransmitter #(
             write_valid_reg <= write_valid_nxt;
             write_last_byte_reg <= write_last_byte_nxt;
             write_last_byte_reg_p2 <= write_last_byte_nxt_p2;   // this signal shows if the current byte on the bus is the last ToDo: can we do this without this value? (issue #14)
+            write_valid_reg_p2 <= write_valid_nxt_p2;
             read_last_byte_reg <= read_last_byte_nxt;
             data_strobe_out_reg <= data_strobe_out_nxt;
         end

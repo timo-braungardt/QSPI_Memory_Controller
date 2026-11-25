@@ -199,7 +199,7 @@ async def write_idle_cycles_test(dut, params):
 
     num_bytes, addr = params
     test_data = DummyData(num_bytes)
-    pause_pattern = itertools.cycle([1, 1, 1, 0])
+    pause_pattern = itertools.cycle([1, 1, 1, 1, 0])
 
     axi_master.write_if.w_channel.set_pause_generator(pause_pattern)
 
@@ -230,7 +230,7 @@ async def read_idle_cycles_test(dut, params):
 
     num_bytes, addr = params
     test_data = DummyData(num_bytes)
-    pause_pattern = itertools.cycle([0, 0, 0, 0, 1])
+    pause_pattern = itertools.cycle([1, 1, 1, 1, 0])
 
     axi_master.read_if.r_channel.set_pause_generator(pause_pattern)
 
