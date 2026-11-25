@@ -2,7 +2,7 @@ module AXIReadData #(
     // Width of data bus in bits
     parameter DATA_WIDTH = 32,
     // Width of ID signal
-    parameter ID_WIDTH = 8
+    parameter ID_WIDTH   = 8
 ) (
     input clk,
     input reset_neg,
@@ -41,8 +41,8 @@ module AXIReadData #(
     reg [           1:0] response_nxt;
     reg [           7:0] count_transfer_reg;
     reg [           7:0] count_transfer_nxt;
-    reg last_reg;
-    reg last_nxt;
+    reg                  last_reg;
+    reg                  last_nxt;
 
     // FSM States
     localparam NUM_STATES = 3;
