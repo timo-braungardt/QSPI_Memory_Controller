@@ -46,40 +46,47 @@ class DataHandler:
             self._interface.i_write_data_mask.value = 0
             self._interface.i_last.value = True
     
-    async def _run_read(self, num_bytes, bus_width = 1):
+    async def _run_read(self, num_bytes, bus_width = 1, pause_pattern=None):
+        if pause_pattern == None:
+            pause_pattern = itertools.cycle([1])    # no pauses
+
         index = 0
+        is_ready = next(pause_pattern)
         self._data._array = []
         try:
-            self._interface.i_read_ready.value = 1
+            self._interface.i_read_ready.value = is_ready
             print(num_bytes)
             print(self._bus_width)
             self._interface.i_last.value = (num_bytes <= self._bus_width)
 
             while True:
                 await RisingEdge(self._interface.clk)
-                if self._interface.o_read_valid.value == 1:
+
+                # handshake
+                if self._interface.o_read_valid.value == 1 and is_ready:
                     index += self._bus_width
                     self._data._array.extend(
                         DummyData.convert_unsigned_to_array(self._interface.o_read_data.value.to_unsigned(), bus_width))
                     #print (self._data._array)
                     if index >= (num_bytes // self._bus_width) - 2:
                         self._interface.i_last.value = True
+                
+                is_ready = next(pause_pattern)
+                self._interface.i_read_ready.value = is_ready
 
         finally:
             # Clean up the interface when the task is cancelled.
             # This is triggered by the CancelledError exception being raised.
-            self._interface.i_write_valid.value = 0
-            self._interface.i_write_data.value = 0
-            self._interface.i_write_data_mask.value = 0
+            self._interface.i_read_ready.value = True
             self._interface.i_last.value = True
 
     def start_write(self, byte_mask=0, pause_pattern=None):
         assert self._task is None, "Driver is already running!"
         self._task = cocotb.start_soon(self._run_write(byte_mask, pause_pattern))
 
-    def start_read(self, num_bytes, bus_width=1):
+    def start_read(self, num_bytes, bus_width=1, pause_pattern=None):
         assert self._task is None, "Driver is already running!"
-        self._task = cocotb.start_soon(self._run_read(num_bytes, bus_width))
+        self._task = cocotb.start_soon(self._run_read(num_bytes, bus_width, pause_pattern))
 
     def stop(self):
         assert self._task is not None, "Driver is not running!"

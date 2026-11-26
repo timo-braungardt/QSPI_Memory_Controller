@@ -247,9 +247,8 @@ module OctalSPITransmitter #(
             end
 
             RECEIVE_DATA: begin
-                count_nxt = count_reg - 1;
-
-                if (i_read_last_byte) begin
+                // check for the handshake of the last byte
+                if (read_last_byte_reg && read_valid_reg && i_read_ready) begin
                     state_nxt = CS_HIGH;
                 end
             end
@@ -331,11 +330,10 @@ module OctalSPITransmitter #(
             default: ;
         endcase
 
-        
-        if (state_reg == RECEIVE_DATA && ~read_last_byte_reg) begin
+        if (state_reg == RECEIVE_DATA) begin
             if (i_read_ready) begin  //read_next data
                 data_read_nxt = i_spi_data;
-                read_valid_nxt = 1'b1;
+                read_valid_nxt = ~read_last_byte_reg;   // true, as long as it was not the last byte
                 read_last_byte_nxt = i_read_last_byte;
             end else begin  //keep_data
                 data_read_nxt = data_read_reg;
