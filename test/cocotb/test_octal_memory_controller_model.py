@@ -64,7 +64,7 @@ async def write_alligned_test(dut, params):
     assert memory_data == test_data.get_test_array()
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=50, timeout_unit='us')
 @cocotb.parametrize(params=[(4, 0x0108), (16, 0x0220), (128, 0x0500)])
 async def read_alligned_test(dut, params):
     c = Clock(dut.clk, 20, "ns")
@@ -79,18 +79,17 @@ async def read_alligned_test(dut, params):
 
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
 
-    timeout = Timer(200, unit="us")
     read_task = cocotb.start_soon(axi_master.read(addr, test_data.num_bytes))
-    trigger = await First(read_task, timeout)
-    assert trigger != timeout
+    await read_task
+
     if dut.Controller.spi_busy.value == True:
-        timeout = Timer(100, unit="us")
-        await First(FallingEdge(dut.Controller.spi_busy), timeout)
+        await FallingEdge(dut.Controller.spi_busy)
+        
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=50, timeout_unit='us')
 @cocotb.parametrize(params=[(3, 0x0180), (15, 0x0280)])
 async def readwrite_unalligned_test(dut, params):
     c = Clock(dut.clk, 20, "ns")
@@ -104,23 +103,20 @@ async def readwrite_unalligned_test(dut, params):
     test_data = DummyData(num_bytes)
 
     # step: write
-    timeout = Timer(100, unit="us")
     write_task = cocotb.start_soon(axi_master.write(addr, test_data.get_test_array()))
-    trigger = await First(write_task, timeout)
-    assert trigger != timeout
+    await write_task
+
     if dut.Controller.spi_busy.value == True:
         await FallingEdge(dut.Controller.spi_busy)
 
     await T_rwr
 
     # step: read
-    timeout = Timer(100, unit="us")
     read_task = cocotb.start_soon(axi_master.read(addr, test_data.num_bytes))
-    trigger = await First(read_task, timeout)
-    assert trigger != timeout
+    await read_task
     if dut.Controller.spi_busy.value == True:
-        timeout = Timer(100, unit="us")
-        await First(FallingEdge(dut.Controller.spi_busy), timeout)
+        await FallingEdge(dut.Controller.spi_busy)
+
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
 
@@ -218,7 +214,7 @@ async def write_idle_cycles_test(dut, params):
     assert memory_data == test_array
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=50, timeout_unit='us')
 @cocotb.parametrize(params=[(128, 0x0500)])
 async def read_idle_cycles_test(dut, params):
     c = Clock(dut.clk, 20, "ns")
@@ -236,13 +232,12 @@ async def read_idle_cycles_test(dut, params):
 
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
 
-    timeout = Timer(200, unit="us")
     read_task = cocotb.start_soon(axi_master.read(addr, num_bytes))
-    trigger = await First(read_task, timeout)
-    assert trigger != timeout
+    await read_task
+
     if dut.Controller.spi_busy.value == True:
-        timeout = Timer(100, unit="us")
-        await First(FallingEdge(dut.Controller.spi_busy), timeout)
+        await FallingEdge(dut.Controller.spi_busy)
+
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
 
