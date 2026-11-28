@@ -149,7 +149,7 @@ module OctalSPITransmitter #(
     assign o_bus_clock = bus_clock_p2_reg;
     assign o_bus_clock_neg = ~bus_clock_p2_reg;
     assign o_finish = (state_reg == FINISH);
-    assign o_read_valid = read_valid_reg;
+    assign o_read_valid = (read_valid_reg && state_reg == RECEIVE_DATA);
     assign o_spi_data_output_enable = en_data_out_reg;
     assign o_spi_data = data_out_reg;
     assign o_spi_data_strobe_output_enable = en_data_strobe;
@@ -327,20 +327,15 @@ module OctalSPITransmitter #(
                     data_strobe_out_nxt = 1'b1;
             end
 
+            RECEIVE_DATA: begin
+                read_valid_nxt = 1;
+                if (i_read_ready) begin  //read_next data
+                    data_read_nxt = i_spi_data;
+                end
+            end
+
             default: ;
         endcase
-
-        if (state_reg == RECEIVE_DATA) begin
-            if (i_read_ready) begin  //read_next data
-                data_read_nxt = i_spi_data;
-                read_valid_nxt = ~read_last_byte_reg;   // true, as long as it was not the last byte
-                read_last_byte_nxt = i_read_last_byte;
-            end else begin  //keep_data
-                data_read_nxt = data_read_reg;
-                read_valid_nxt = read_valid_reg;
-                read_last_byte_nxt = read_last_byte_reg;
-            end
-        end
 
         if (o_write_ready) begin
             write_data_nxt = i_write_data;
