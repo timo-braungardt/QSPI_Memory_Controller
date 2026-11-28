@@ -248,7 +248,7 @@ module OctalSPITransmitter #(
 
             RECEIVE_DATA: begin
                 // check for the handshake of the last byte
-                if (read_last_byte_reg && read_valid_reg && i_read_ready) begin
+                if (i_read_last_byte && read_valid_reg && i_read_ready) begin
                     state_nxt = CS_HIGH;
                 end
             end
@@ -363,7 +363,6 @@ module OctalSPITransmitter #(
             write_valid_reg <= 0;
             write_last_byte_reg <= 0;
             write_last_byte_reg_p2 <= 0;
-            read_last_byte_reg <= 0;
             data_strobe_out_reg <= 0;
         end else begin
             data_out_reg <= data_out_nxt;
@@ -375,7 +374,6 @@ module OctalSPITransmitter #(
             write_last_byte_reg <= write_last_byte_nxt;
             write_last_byte_reg_p2 <= write_last_byte_nxt_p2;   // this signal shows if the current byte on the bus is the last ToDo: can we do this without this value? (issue #14)
             write_valid_reg_p2 <= write_valid_nxt_p2;
-            read_last_byte_reg <= read_last_byte_nxt;
             data_strobe_out_reg <= data_strobe_out_nxt;
         end
     end
