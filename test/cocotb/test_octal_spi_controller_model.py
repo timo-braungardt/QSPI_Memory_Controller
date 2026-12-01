@@ -236,6 +236,9 @@ async def read_burst_test(dut, num_bytes):
     assert read_data.get_test_array() == test_data.get_test_array()
 
 
+# ToDo: add test for configuration operation (issue #16)
+
+
 @cocotb.test()
 async def correct_opcode_test(dut):
     """

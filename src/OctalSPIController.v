@@ -310,8 +310,8 @@ module OctalSPIController #(
         write_last_word_nxt = write_last_word_reg;
 
         // select which byte is transfered to the transmitter
-        byte_pointer      = write_data_reg[write_byte_index_reg*8+:8]; // ToDo: has to be muxed with config data (issue #14)
-        byte_pointer_mask = write_data_byte_mask_reg[write_byte_index_reg];
+        byte_pointer      = (config_is_config_operation) ? config_data_reg : write_data_reg[write_byte_index_reg*8+:8];
+        byte_pointer_mask = (config_is_config_operation) ? 0 : write_data_byte_mask_reg[write_byte_index_reg];
 
         if (read_ready && spi_read_next_byte) begin
             if (read_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
