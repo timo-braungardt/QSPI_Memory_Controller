@@ -230,6 +230,7 @@ async def read_idle_cycles_test(dut, params):
 
     axi_master.read_if.r_channel.set_pause_generator(pause_pattern)
 
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, addr-2, num_bytes+4)
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
 
     read_task = cocotb.start_soon(axi_master.read(addr, num_bytes))

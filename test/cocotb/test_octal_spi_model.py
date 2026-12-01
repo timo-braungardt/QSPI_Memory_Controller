@@ -269,6 +269,7 @@ async def read_paused_burst_test(dut, length):
     test_data = DummyData(length)
     address = 0x002010
 
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address, length)
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
 
     config_transaction(dut, OPCODE.read, address=address)
