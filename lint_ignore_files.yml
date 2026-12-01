@@ -15,6 +15,7 @@ files:
   - test/cocotb_wrapper/Octal_SPI_wrapper.v
   - test/cocotb_wrapper/Octal_SPI_Controller_wrapper.v
   - test/cocotb_wrapper/Octal_Memory_Controller_wrapper.v
+  - test/cocotb_wrapper/Octal_Memory_Controller_reference_wrapper.v
   - test/cocotb_wrapper/Combined_SPI_wrapper.v
   - test/cocotb_wrapper/Quad_Memory_Controller_wrapper.v
   - test/cocotb_wrapper/Quad_Memory_Controller_model_wrapper.v
