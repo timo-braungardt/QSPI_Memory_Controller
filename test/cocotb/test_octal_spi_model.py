@@ -279,7 +279,7 @@ async def read_paused_burst_test(dut, length):
     await trigger_go(dut)
     await wait_for_idle(dut)
 
-    #assert len(handler._data._array) == test_data.num_bytes
+    assert len(handler._data._array) == test_data.num_bytes
     print(read_data.get_test_array())
     print(test_data.get_test_array())
     assert read_data.get_test_array() == test_data.get_test_array()
