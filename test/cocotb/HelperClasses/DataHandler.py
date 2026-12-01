@@ -67,8 +67,7 @@ class DataHandler:
                     index += self._bus_width
                     self._data._array.extend(
                         DummyData.convert_unsigned_to_array(self._interface.o_read_data.value.to_unsigned(), bus_width))
-                    #print (self._data._array)
-                    if index >= (num_bytes // self._bus_width) - 1:
+                    if index >= num_bytes - self._bus_width:
                         self._interface.i_last.value = True
                 
                 is_ready = next(pause_pattern)
