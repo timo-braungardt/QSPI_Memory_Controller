@@ -83,7 +83,6 @@ module AXIWriteData #(
                 if (valid_reg && i_write_memory_ready && last_reg) state_nxt = STATE_FINISH;
             end
 
-            // ToDo: is this state needed? (issue #14)
             STATE_FINISH: begin
                 state_nxt = (i_write_transaction_finished) ? STATE_IDLE : STATE_FINISH;
             end

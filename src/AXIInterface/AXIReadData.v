@@ -109,7 +109,6 @@ module AXIReadData #(
                 if (valid_reg && o_read_ready && o_read_last) state_nxt = STATE_FINISH;
             end
 
-            // ToDo: is this state needed? (issue #14)
             STATE_FINISH: begin
                 state_nxt = STATE_IDLE;
             end
