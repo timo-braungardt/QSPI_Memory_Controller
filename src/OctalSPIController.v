@@ -85,8 +85,10 @@ module OctalSPIController #(
     wire                        start_transmission;
     wire                        transmitter_finish;
     wire                        spi_read_next_byte;
-    reg  [DATA_BYTES_MSB-1 : 0] byte_index_nxt;
-    reg  [DATA_BYTES_MSB-1 : 0] byte_index_reg;
+    reg  [DATA_BYTES_MSB-1 : 0] write_byte_index_nxt;
+    reg  [DATA_BYTES_MSB-1 : 0] write_byte_index_reg;
+    reg  [DATA_BYTES_MSB-1 : 0] read_byte_index_nxt;
+    reg  [DATA_BYTES_MSB-1 : 0] read_byte_index_reg;
     reg  [            BYTE-1:0] byte_pointer;
     reg                         byte_pointer_mask;
     wire [            BYTE-1:0] read_byte;
@@ -108,7 +110,7 @@ module OctalSPIController #(
     reg                         write_last_word_nxt;
     wire                        is_transmitter_write_ready;
 
-    assign o_write_ready = (is_transmitter_write_ready && (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1))) || !write_valid_reg;
+    assign o_write_ready = (is_transmitter_write_ready && (write_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1))) || !write_valid_reg;
 
     // Config stuff - ToDo: this should be later configured using a second port (issue #16)
     wire                        config_write_address;
@@ -294,7 +296,8 @@ module OctalSPIController #(
 
 
     always @(*) begin : data_logic
-        byte_index_nxt = byte_index_reg;
+        write_byte_index_nxt = write_byte_index_reg;
+        read_byte_index_nxt = read_byte_index_reg;
         read_valid_nxt = read_valid_reg;
         data_in_muxed_nxt = data_in_muxed_reg;
         data_mask_nxt = data_mask_reg;
@@ -307,16 +310,15 @@ module OctalSPIController #(
         write_last_word_nxt = write_last_word_reg;
 
         // select which byte is transfered to the transmitter
-        byte_pointer      = write_data_reg[byte_index_reg*8+:8]; // ToDo: has to be muxed with config data (issue #14)
-        byte_pointer_mask = write_data_byte_mask_reg[byte_index_reg];
+        byte_pointer      = write_data_reg[write_byte_index_reg*8+:8]; // ToDo: has to be muxed with config data (issue #14)
+        byte_pointer_mask = write_data_byte_mask_reg[write_byte_index_reg];
 
-        // ToDo: the read and write should be either exclusive through logic or independant through more registers (issue #14)
         if (read_ready && spi_read_next_byte) begin
-            if (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
-                byte_index_nxt = 0;
+            if (read_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
+                read_byte_index_nxt = 0;
                 read_valid_nxt = 1;
             end else begin
-                byte_index_nxt = byte_index_reg + 1;
+                read_byte_index_nxt = read_byte_index_reg + 1;
                 read_valid_nxt = 0;
             end
         end
@@ -327,21 +329,21 @@ module OctalSPIController #(
 
         // when the data is not valid, we do not advance the byte index
         if (is_transmitter_write_ready && write_valid_reg) begin
-            if (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
-                byte_index_nxt = 0;
+            if (write_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
+                write_byte_index_nxt = 0;
             end else begin
-                byte_index_nxt = byte_index_reg + 1;
+                write_byte_index_nxt = write_byte_index_reg + 1;
             end
         end
 
-        // using byte_index_nxt here is not good, since we use blocking assignments, the order of the assignments matter.
+        // using write_byte_index_nxt here is not good, since we use blocking assignments, the order of the assignments matter.
         // so using write_last_byte_reg would be better but then we need an magic -2 instead of -1
         // or we compare with an _reg +1
         // ToDo: (issue #14)
-        if (write_last_word_reg == 1 && byte_index_nxt == DATA_BYTES_MSB'(DATA_BYTES - 1))
+        if (write_last_word_reg == 1 && write_byte_index_nxt == DATA_BYTES_MSB'(DATA_BYTES - 1))
             write_last_byte_nxt = 1;
         
-        if (i_read_last_word && byte_index_nxt == DATA_BYTES_MSB'(DATA_BYTES - 1))
+        if (i_read_last_word && read_byte_index_nxt == DATA_BYTES_MSB'(DATA_BYTES - 1))
             read_last_byte_nxt = 1;
         
         // This is shitty - think about the state machine of the data bus! (issue #14)
@@ -364,7 +366,8 @@ module OctalSPIController #(
     always @(posedge clk) begin : data_register
         data_in_muxed_reg <= data_in_muxed_nxt;
         data_mask_reg <= data_mask_nxt;
-        byte_index_reg <= byte_index_nxt;
+        write_byte_index_reg <= write_byte_index_nxt;
+        read_byte_index_reg <= read_byte_index_nxt;
         read_valid_reg <= read_valid_nxt;
         write_last_byte_reg <= write_last_byte_nxt;
         read_last_byte_reg <= read_last_byte_nxt;
@@ -376,13 +379,14 @@ module OctalSPIController #(
         write_last_word_reg <= write_last_word_nxt;
 
         if (read_ready) begin
-            data_read_reg[byte_index_reg*8+:8] <= read_byte;
+            data_read_reg[read_byte_index_reg*8+:8] <= read_byte;
         end
 
         if (!reset_neg) begin
             data_in_muxed_reg <= 0;
             data_mask_reg <= 0;
-            byte_index_reg <= 0;
+            write_byte_index_reg <= 0;
+            read_byte_index_reg <= 0;
             write_last_byte_reg <= 0;
             read_last_byte_reg <= 0;
             data_read_reg <= 0;
