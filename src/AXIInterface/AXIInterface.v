@@ -110,7 +110,7 @@ module AXIInterface #(
     // outputs
     assign o_write_enable = write_data_ready;
     assign o_address = (write_data_ready) ? write_address : read_address;
-    assign o_start_transaction = (write_data_ready || read_data_ready);  // ToDo: this is not good - should be strobe and no (issue #14)
+    assign o_start_transaction = (write_data_ready || read_data_ready);
 
 
     AXIWriteRequest #(
