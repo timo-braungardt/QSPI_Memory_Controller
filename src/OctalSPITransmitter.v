@@ -299,7 +299,7 @@ module OctalSPITransmitter #(
         write_data_byte_mask_nxt = write_data_byte_mask_reg;
         write_valid_nxt = write_valid_reg;
         write_last_byte_nxt = write_last_byte_reg;
-        write_last_byte_nxt_p2 = write_last_byte_reg_p2;   // this signal shows if the current byte on the bus is the last ToDo: can we do this without this value? (issue #14)
+        write_last_byte_nxt_p2 = write_last_byte_reg_p2;   // this signal shows if the current byte on the bus is the last
         write_valid_nxt_p2 = write_valid_reg_p2;
 
         case (state_reg)
@@ -367,7 +367,7 @@ module OctalSPITransmitter #(
             write_data_byte_mask_reg <= write_data_byte_mask_nxt;
             write_valid_reg <= write_valid_nxt;
             write_last_byte_reg <= write_last_byte_nxt;
-            write_last_byte_reg_p2 <= write_last_byte_nxt_p2;   // this signal shows if the current byte on the bus is the last ToDo: can we do this without this value? (issue #14)
+            write_last_byte_reg_p2 <= write_last_byte_nxt_p2;
             write_valid_reg_p2 <= write_valid_nxt_p2;
             data_strobe_out_reg <= data_strobe_out_nxt;
         end
