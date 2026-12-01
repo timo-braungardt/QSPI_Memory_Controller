@@ -32,12 +32,6 @@ async def reset_model(dut):
         await dut.Memory.bottom.PoweredUp.value_change
 
 
-async def wait_for_idle(dut):
-    timeout = Timer(100, unit="us")
-    trigger = await First(RisingEdge(dut.chip_select_neg), timeout)
-    assert trigger != timeout
-
-
 class ReferenceHelper():
     def __init__(self, dut, ref_size):
         self.axi_master    = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
@@ -57,7 +51,14 @@ class ReferenceHelper():
         return [Combine(read_task, read_reference), read_task, read_reference]
 
 
-@cocotb.test()
+@cocotb.test(timeout_time=200, timeout_unit='us')
+async def startup_chip_test(dut):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+    await reset_model(dut)
+
+
+@cocotb.test(timeout_time=100, timeout_unit='us')
 async def read_write_test(dut):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
@@ -71,23 +72,14 @@ async def read_write_test(dut):
     test_data = DummyData(num_bytes)
 
     # step: write
-    timeout = Timer(100, unit="us")
     write_task = memory_model.write(addr, test_data.get_test_array())
-    trigger = await First(write_task, timeout)
-    assert trigger != timeout
-    if dut.Controller.spi_busy.value == True:
-        await FallingEdge(dut.Controller.spi_busy)
-
-    await T_rwr
+    await write_task
 
     # step: read
-    timeout = Timer(100, unit="us")
     [read_task, read_dut, read_ref] = memory_model.read(addr, test_data.num_bytes)
-    trigger = await First(read_task, timeout)
-    assert trigger != timeout
-    if dut.Controller.spi_busy.value == True:
-        timeout = Timer(100, unit="us")
-        await First(FallingEdge(dut.Controller.spi_busy), timeout)
+    await read_task
+
+    # check
     data_dut = read_dut.result()
     data_ref = read_ref.result()
     assert list(data_dut.data) == test_data.get_test_array()
