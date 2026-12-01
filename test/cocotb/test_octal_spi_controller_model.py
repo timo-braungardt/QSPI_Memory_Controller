@@ -187,7 +187,7 @@ async def variable_latency_test(dut):
 
 
 @cocotb.test()
-@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2])
+@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2, DATA_WIDTH_BYTES*32])
 async def write_burst_test(dut, num_bytes):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
@@ -212,7 +212,7 @@ async def write_burst_test(dut, num_bytes):
 
 
 @cocotb.test()
-@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2])
+@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2, DATA_WIDTH_BYTES*32])
 async def read_burst_test(dut, num_bytes):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
@@ -234,6 +234,54 @@ async def read_burst_test(dut, num_bytes):
     await wait_for_idle(dut)
 
     assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test()
+@cocotb.parametrize(num_bytes=[32])
+async def read_write_multiple_test(dut, num_bytes):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    address = 0x002000
+
+    for i in range(5):
+        # write
+        await Timer(50, unit="ns")
+        test_data = DummyData(num_bytes)
+
+        config_transaction(dut, OPCODE.write, address=address)
+        write_handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+        write_handler.start_write()
+        await trigger_go(dut)
+        await wait_for_idle(dut)
+        await wait_for_idle(dut)
+        await T_rwr
+
+        memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes)
+        print(memory_data)
+        print(test_data.get_test_array())
+        assert memory_data == test_data.get_test_array()
+
+        # stop handler, otherwise we have multiples running in parallel
+        write_handler.stop()
+
+        # read
+        config_transaction(dut, OPCODE.read, address=address)
+        read_data = DummyData(0)
+        read_handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+        read_handler.start_read(num_bytes, DATA_WIDTH_BYTES)
+        
+        await trigger_go(dut)
+        await wait_for_idle(dut)
+
+        # stop handler, otherwise we have multiples running in parallel
+        read_handler.stop()
+
+        print(read_data.get_test_array())
+        print(test_data.get_test_array())
+        assert read_data.get_test_array() == test_data.get_test_array()
 
 
 # ToDo: add test for configuration operation (issue #16)
