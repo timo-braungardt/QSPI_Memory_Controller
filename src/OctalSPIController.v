@@ -320,6 +320,10 @@ module OctalSPIController #(
                 read_valid_nxt = 0;
             end
         end
+        // if we have a handshake, we have to reset the valid bit 
+        else if (i_read_ready && read_valid_reg) begin
+            read_valid_nxt = 0;
+        end
 
         // when the data is not valid, we do not advance the byte index
         if (is_transmitter_write_ready && write_valid_reg) begin
@@ -333,6 +337,7 @@ module OctalSPIController #(
         // using byte_index_nxt here is not good, since we use blocking assignments, the order of the assignments matter.
         // so using write_last_byte_reg would be better but then we need an magic -2 instead of -1
         // or we compare with an _reg +1
+        // ToDo: (issue #14)
         if (write_last_word_reg == 1 && byte_index_nxt == DATA_BYTES_MSB'(DATA_BYTES - 1))
             write_last_byte_nxt = 1;
         
