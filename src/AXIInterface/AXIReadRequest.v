@@ -7,7 +7,7 @@ module AXIReadRequest #(
     input clk,
     input reset_neg,
 
-    output                  o_read_request_trigger,
+    output                  o_read_request_valid,
     input                   i_read_transaction_finished,
     output [  ID_WIDTH-1:0] o_read_id,
     output [ADDR_WIDTH-1:0] o_read_address,
@@ -34,8 +34,6 @@ module AXIReadRequest #(
     reg [           7:0] length_nxt;
     reg [           2:0] size_reg;
     reg [           2:0] size_nxt;
-    reg                  read_trigger_reg;
-    reg                  read_trigger_nxt;
 
     // FSM States
     localparam NUM_STATES = 2;
@@ -54,7 +52,7 @@ module AXIReadRequest #(
     assign o_read_size = size_reg;
 
     assign o_axi_arready = (state_reg == STATE_READY);
-    assign o_read_request_trigger = read_trigger_reg;
+    assign o_read_request_valid = (state_reg == STATE_WAIT_FOR_END);
 
     always @(*) begin
         state_nxt = state_reg;
@@ -63,7 +61,6 @@ module AXIReadRequest #(
         address_nxt = address_reg;
         length_nxt = length_reg;
         size_nxt = size_reg;
-        read_trigger_nxt = 0;
 
         case (state_reg)
             STATE_READY: begin
@@ -74,7 +71,6 @@ module AXIReadRequest #(
                     address_nxt = i_axi_araddr;
                     length_nxt = i_axi_arlen;
                     size_nxt = i_axi_arsize;
-                    read_trigger_nxt = 1;
                 end
             end
 
@@ -95,7 +91,6 @@ module AXIReadRequest #(
             address_reg      <= 0;
             length_reg       <= 0;
             size_reg         <= 0;
-            read_trigger_reg <= 0;
         end else begin
             state_reg        <= state_nxt;
 
@@ -103,7 +98,6 @@ module AXIReadRequest #(
             address_reg      <= address_nxt;
             length_reg       <= length_nxt;
             size_reg         <= size_nxt;
-            read_trigger_reg <= read_trigger_nxt;
         end
     end
 

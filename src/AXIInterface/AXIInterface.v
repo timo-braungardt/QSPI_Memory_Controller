@@ -89,7 +89,7 @@ module AXIInterface #(
     wire [            2:0] write_size;
 
 
-    wire read_request_trigger;
+    wire read_request_pending;
     wire read_transaction_finnished;
 
     wire [   ID_WIDTH-1:0] read_id;
@@ -99,9 +99,9 @@ module AXIInterface #(
 
     // read before write if both arrive at the same time
     wire read_data_ready;
-    assign read_data_ready = read_request_trigger;
+    assign read_data_ready = read_request_pending;
     wire write_data_ready;
-    assign write_data_ready = (write_request_pending && !read_request_trigger);
+    assign write_data_ready = (write_request_pending && !read_request_pending);
 
     wire write_send_response;
     assign write_send_response = (write_request_pending && write_data_transfer_finnished);
@@ -191,7 +191,7 @@ module AXIInterface #(
         .clk(clk),
         .reset_neg(reset_neg),
 
-        .o_read_request_trigger(read_request_trigger),
+        .o_read_request_valid(read_request_pending),
         .i_read_transaction_finished(read_transaction_finnished),
         .o_read_id(read_id),
         .o_read_address(read_address),
@@ -218,7 +218,7 @@ module AXIInterface #(
         .clk(clk),
         .reset_neg(reset_neg),
 
-        .i_start_read(read_request_trigger),
+        .i_start_read(read_request_pending),
         .i_id(read_id),
         .i_read_length(read_length),
         .i_read_data(i_read_data),
