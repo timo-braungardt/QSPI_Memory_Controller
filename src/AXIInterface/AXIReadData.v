@@ -43,6 +43,8 @@ module AXIReadData #(
     reg [           7:0] count_transfer_nxt;
     reg                  last_reg;
     reg                  last_nxt;
+    reg                  spi_last_reg;
+    reg                  spi_last_nxt;
 
     // FSM States
     localparam NUM_STATES = 3;
@@ -63,7 +65,7 @@ module AXIReadData #(
     assign o_axi_rlast = last_reg;
 
     assign o_read_ready = (state_reg == STATE_READ) && (i_axi_rready || ~valid_reg);
-    assign o_read_last = last_reg;
+    assign o_read_last = spi_last_reg;
     assign o_finished_data_transfer = (state_reg == STATE_FINISH);
 
     always @(*) begin
@@ -76,6 +78,7 @@ module AXIReadData #(
         response_nxt = response_reg;
         count_transfer_nxt = 0;
         last_nxt = 0;
+        spi_last_nxt = 0;
 
         case (state_reg)
             STATE_IDLE: begin
@@ -83,6 +86,7 @@ module AXIReadData #(
                     state_nxt = STATE_READ;
                     id_nxt = i_id;
                     count_transfer_nxt = i_read_length;
+                    spi_last_nxt = (i_read_length == 0);
                 end else state_nxt = STATE_IDLE;
             end
 
@@ -93,20 +97,25 @@ module AXIReadData #(
                 response_nxt = response_reg;
                 count_transfer_nxt = count_transfer_reg;
                 last_nxt = last_reg;
+                spi_last_nxt = spi_last_reg;
 
+                // check for the handshake on spi side
+                if (i_read_data_valid && o_read_ready) begin
+                    count_transfer_nxt = count_transfer_reg - 1;
+                    spi_last_nxt = (count_transfer_reg == 1);
+                end
+
+                // data transfer to axi output
                 if (o_read_ready) begin
                     valid_nxt = i_read_data_valid;  // this sets valid to 0 when no new data is available
                     data_nxt = i_read_data;
                     response_nxt = RESPONSE_OKAY;
+                    last_nxt = spi_last_reg;
                 end
 
-                // check for the handshake
-                if (i_read_data_valid && o_read_ready) begin
-                    count_transfer_nxt = count_transfer_reg - 1;
-                    last_nxt = (count_transfer_reg == 0 || last_reg);
-                end
-
-                if (valid_reg && o_read_ready && o_read_last) state_nxt = STATE_FINISH;
+                // todo: what happens if data is still valid but we switch to finish while the axi is not ready?
+                // (issue #14)
+                if (o_axi_rvalid && o_axi_rlast && i_axi_rready) state_nxt = STATE_FINISH;
             end
 
             STATE_FINISH: begin
@@ -128,6 +137,7 @@ module AXIReadData #(
             response_reg <= 0;
             count_transfer_reg <= 0;
             last_reg <= 0;
+            spi_last_reg <= 0;
         end else begin
             state_reg <= state_nxt;
 
@@ -137,6 +147,7 @@ module AXIReadData #(
             response_reg <= response_nxt;
             count_transfer_reg <= count_transfer_nxt;
             last_reg <= last_nxt;
+            spi_last_reg <= spi_last_nxt;
         end
     end
 
