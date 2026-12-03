@@ -1,3 +1,5 @@
+`timescale 1ns / 100ps
+
 module AXIReadData #(
     // Width of data bus in bits
     parameter DATA_WIDTH = 32,

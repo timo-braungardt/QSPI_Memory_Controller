@@ -1,3 +1,5 @@
+`timescale 1ns / 100ps
+
 module AXIWriteResponse #(
     // Width of ID signal
     parameter ID_WIDTH = 8

@@ -1,3 +1,5 @@
+`timescale 1ns / 100ps
+
 module AXIReadRequest #(
     // Width of address bus in bits
     parameter ADDR_WIDTH = 32,
