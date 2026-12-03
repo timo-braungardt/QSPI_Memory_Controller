@@ -3,6 +3,7 @@ groups:
   - top: AXIInterface
     files:
       - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
       - src/AXIInterface/AXIWriteRequest.v
       - src/AXIInterface/AXIWriteData.v
       - src/AXIInterface/AXIWriteResponse.v
@@ -28,6 +29,7 @@ groups:
       - src/OctalSPIController.v 
       - src/OctalSPITransmitter.v
       - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
       - src/AXIInterface/AXIWriteRequest.v
       - src/AXIInterface/AXIWriteData.v
       - src/AXIInterface/AXIWriteResponse.v

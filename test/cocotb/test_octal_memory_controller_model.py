@@ -243,6 +243,59 @@ async def read_idle_cycles_test(dut, params):
     assert list(data.data) == test_data.get_test_array()
 
 
+@cocotb.test()
+@cocotb.parametrize(params=[(4, 0x0100), (16, 0x0200)])
+async def write_multiple_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    for i in range(5):
+        test_data = DummyData(num_bytes)
+
+        timeout = Timer(200, unit="us")
+        write_task = cocotb.start_soon(axi_master.write(addr, test_data.get_test_array()))
+        trigger = await First(write_task, timeout)
+        assert trigger != timeout
+        if dut.Controller.spi_busy.value == True:
+            await FallingEdge(dut.Controller.spi_busy)
+
+        await T_rwr
+        
+        memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, test_data.num_bytes)
+        assert memory_data == test_data.get_test_array()
+
+
+@cocotb.test(timeout_time=50, timeout_unit='us')
+@cocotb.parametrize(params=[(4, 0x0108), (16, 0x0220)])
+async def read_multiple_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    for i in range(5):
+        test_data = DummyData(num_bytes)
+
+        MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
+
+        read_task = cocotb.start_soon(axi_master.read(addr, test_data.num_bytes))
+        await read_task
+
+        if dut.Controller.spi_busy.value == True:
+            await FallingEdge(dut.Controller.spi_busy)
+            
+        data = read_task.result()
+        assert list(data.data) == test_data.get_test_array()
+
+
 def test_octal_memory_controller_model(wave=False):
     """
     Integration test of all modules in memory controller.
@@ -259,6 +312,7 @@ def test_octal_memory_controller_model(wave=False):
         proj_path / "../../src/OctalSPIController.v",
         proj_path / "../../src/OctalSPITransmitter.v",
         proj_path / "../../src/OctalMemoryController.v",
+        proj_path / "../../src/AXIInterface/AXIArbiter.v",
         proj_path / "../../src/AXIInterface/AXIInterface.v",
         proj_path / "../../src/AXIInterface/AXIWriteRequest.v",
         proj_path / "../../src/AXIInterface/AXIWriteData.v",

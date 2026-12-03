@@ -86,6 +86,35 @@ async def read_write_test(dut):
     assert list(data_dut.data) == list(data_ref.data)
 
 
+@cocotb.test(timeout_time=100, timeout_unit='us')
+async def read_write_multiple_test(dut):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    memory_model = ReferenceHelper(dut, 2**10)
+    await reset_model(dut)
+
+    for i in range(5):
+        num_bytes = 4
+        addr = 0
+        test_data = DummyData(num_bytes)
+
+        # step: write
+        write_task = memory_model.write(addr, test_data.get_test_array())
+        await write_task
+
+        # step: read
+        [read_task, read_dut, read_ref] = memory_model.read(addr, test_data.num_bytes)
+        await read_task
+
+        # check
+        data_dut = read_dut.result()
+        data_ref = read_ref.result()
+        assert list(data_dut.data) == test_data.get_test_array(), "check spi against test data"
+        assert list(data_dut.data) == list(data_ref.data), "check spi against reference"
+
+
 def test_octal_memory_controller_reference_model(wave=False):
     """
     Test against a reference model of the full AXI to OSPI memory controller.
@@ -102,6 +131,7 @@ def test_octal_memory_controller_reference_model(wave=False):
         proj_path / "../../src/OctalSPIController.v",
         proj_path / "../../src/OctalSPITransmitter.v",
         proj_path / "../../src/OctalMemoryController.v",
+        proj_path / "../../src/AXIInterface/AXIArbiter.v",
         proj_path / "../../src/AXIInterface/AXIInterface.v",
         proj_path / "../../src/AXIInterface/AXIWriteRequest.v",
         proj_path / "../../src/AXIInterface/AXIWriteData.v",

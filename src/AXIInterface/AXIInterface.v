@@ -97,20 +97,35 @@ module AXIInterface #(
     wire [            7:0] read_length;
     wire [            2:0] read_size;
 
-    // read before write if both arrive at the same time
     wire read_data_ready;
-    assign read_data_ready = read_request_pending;
     wire write_data_ready;
-    assign write_data_ready = (write_request_pending && !read_request_pending);
 
     wire write_send_response;
     assign write_send_response = (write_request_pending && write_data_transfer_finnished);
 
 
     // outputs
-    assign o_write_enable = write_data_ready;
-    assign o_address = (write_data_ready) ? write_address : read_address;
+    // read before write if both arrive at the same time
+    assign o_write_enable = ~read_request_pending;
+    assign o_address = (read_request_pending) ? read_address : write_address;
+
     assign o_start_transaction = (write_data_ready || read_data_ready);
+
+
+    AXIArbiter AXIArbiterInstance (
+        .clk(clk),
+        .reset_neg(reset_neg),
+
+        .i_spi_ready(~i_busy),
+
+        .i_read_pending(read_request_pending),
+        .i_read_finish_pulse(read_transaction_finnished),
+        .o_read_start_pulse(read_data_ready),
+
+        .i_write_pending(write_request_pending),
+        .i_write_finish_pulse(write_transaction_finnished),
+        .o_write_start_pulse(write_data_ready)
+    );
 
 
     AXIWriteRequest #(
