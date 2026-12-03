@@ -296,6 +296,37 @@ async def read_multiple_test(dut, params):
         assert list(data.data) == test_data.get_test_array()
 
 
+@cocotb.test(timeout_time=50, timeout_unit='us')
+@cocotb.parametrize(params=[(4, 0x0500)])
+async def read_long_idle_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    test_data = DummyData(num_bytes)
+
+    pause = [1] * 60
+    pause.extend([0, 0, 0, 0])
+
+    axi_master.read_if.r_channel.set_pause_generator(itertools.cycle(pause))
+
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, addr-2, num_bytes+4)
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, addr, test_data.get_test_array())
+
+    read_task = cocotb.start_soon(axi_master.read(addr, num_bytes))
+    await read_task
+
+    data = read_task.result()
+    assert list(data.data) == test_data.get_test_array()
+    
+    await ClockCycles(dut.clk, 3)
+    assert dut.Controller.AXI_Interface.AXIArbiterInstance.state_reg.value == 0
+
+
 def test_octal_memory_controller_model(wave=False):
     """
     Integration test of all modules in memory controller.

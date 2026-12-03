@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import itertools
 import cocotb
 from cocotb_tools.runner import get_runner
 from cocotb.triggers import Timer, RisingEdge, FallingEdge, ClockCycles, First
@@ -282,6 +283,40 @@ async def read_write_multiple_test(dut, num_bytes):
         print(read_data.get_test_array())
         print(test_data.get_test_array())
         assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test()
+@cocotb.parametrize()
+async def read_long_pause_test(dut):
+    """
+    test is the data preserved, when we pause the data stream until the controller is already finished
+    """
+
+    num_bytes = 4
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(num_bytes)
+    print(test_data.get_test_array())
+    address = 0x002010
+    
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
+
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+    pause = [0] * 60
+    pause.extend([1, 1, 1, 1])
+    handler.start_read(num_bytes, DATA_WIDTH_BYTES, pause_pattern=itertools.cycle(pause))
+    
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    # wait some more cycles, because of the long pause
+    await ClockCycles(dut.clk, 10, rising=True)
+
+    assert read_data.get_test_array() == test_data.get_test_array()
 
 
 # ToDo: add test for configuration operation (issue #16)
