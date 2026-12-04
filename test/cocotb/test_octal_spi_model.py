@@ -285,6 +285,42 @@ async def read_paused_burst_test(dut, length):
     assert read_data.get_test_array() == test_data.get_test_array()
 
 
+@cocotb.test()
+@cocotb.parametrize(length=[6, 7])
+async def write_paused_start_test(dut, length):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+    test_data.generate_ordered_test_array(length)
+    address = 0x002000
+    pause = [0] * 70
+    pause.extend([1] * 10)
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address-2, length+4)
+
+    config_transaction(dut, OPCODE.write_enable)
+    handler = DataHandler(dut, test_data)
+    handler.start_write(pause_pattern=itertools.cycle(pause))
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    await T_rwr
+
+    assert check_write_enable(dut)
+
+    config_transaction(dut, OPCODE.write, address=address)
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes +1)
+    extended_test_data = test_data.get_test_array()
+    extended_test_data.append(0xff)
+    assert memory_data == extended_test_data
+
+
 # @cocotb.test()
 # async def byte_masking_test(dut):
 

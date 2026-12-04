@@ -163,7 +163,7 @@ module OctalSPITransmitter #(
         if (    state_reg == SEND_OPCODE  || 
                 state_reg == SEND_ADDRESS || 
                 state_reg == WAIT_LATENCY || 
-               (state_reg == SEND_DATA && (write_valid_reg_p2 || write_last_byte_reg_p2)) || 
+               (state_reg == SEND_DATA && ((write_valid_reg_p2 || write_last_byte_reg_p2) || count_reg == 1 )) || 
                (state_reg == RECEIVE_DATA && i_read_ready)
             ) begin
             bus_clock_nxt = ~bus_clock_reg;
