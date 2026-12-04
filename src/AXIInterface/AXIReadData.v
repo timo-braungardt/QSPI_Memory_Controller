@@ -115,8 +115,6 @@ module AXIReadData #(
                     last_nxt = spi_last_reg;
                 end
 
-                // todo: what happens if data is still valid but we switch to finish while the axi is not ready?
-                // (issue #14)
                 if (o_axi_rvalid && o_axi_rlast && i_axi_rready) state_nxt = STATE_FINISH;
             end
 
