@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-Hyperbus
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to test the hyperbus interface.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Hyperbus
+
+    Module to test the hyperbus interface.
 */
 
 module Hyperbus (

@@ -1,4 +1,15 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIWriteRequest
+
+    Handles the Write Data Request interface
+    Will always accept a write request, unless currently a write is in progress.
+*/
 
 module AXIWriteRequest #(
     // Width of address bus in bits

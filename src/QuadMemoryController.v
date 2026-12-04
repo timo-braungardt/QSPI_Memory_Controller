@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-Quad Memory Controller
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to wrap all components together and connect the AXI to the Quad SPI Controller.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Quad Memory Controller
+
+    Module to wrap all components together and connect the AXI to the Quad SPI Controller.
 */
 
 module QuadMemoryController #(

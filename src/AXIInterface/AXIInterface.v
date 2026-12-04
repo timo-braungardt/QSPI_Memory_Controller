@@ -1,4 +1,14 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIInterface
+
+    - wrapper for all memory modules
+*/
 
 module AXIInterface #(
     // Width of data bus in bits

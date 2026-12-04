@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-Basic SPI
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to test the single spi protocoll.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Basic SPI
+
+    Module to test the single spi protocoll.
 */
 
 module BasicSPI (

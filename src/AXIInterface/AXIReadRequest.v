@@ -1,4 +1,15 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIReadRequest
+
+    Handles the Read Data Request interface
+    Will always accept a read request, unless currently a read is in progress.
+*/
 
 module AXIReadRequest #(
     // Width of address bus in bits

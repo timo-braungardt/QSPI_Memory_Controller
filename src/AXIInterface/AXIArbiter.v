@@ -1,4 +1,15 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIArbiter
+
+    - desides if read or writes are preffered 
+      (but watch the write enable in the AXIInterface, if you implement a write first)
+*/
 
 module AXIArbiter (
     input clk,

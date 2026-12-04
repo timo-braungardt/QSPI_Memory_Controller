@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+# Class:    DataHandler
+#
+# Handles the data streams with ready/valid signals for read and write.
+# Width of the datastream is selectable.
+
 import itertools
 import cocotb
 from cocotb.triggers import RisingEdge

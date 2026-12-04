@@ -1,3 +1,11 @@
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+*/
+
 `timescale 1ps / 1ps
 
 module Octal_Memory_Controller_wrapper #(

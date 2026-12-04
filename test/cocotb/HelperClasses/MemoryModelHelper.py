@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+# Class:   MemoryModelHelper
+#
+# Contains functions to interact with the manufacturers memory modles.
+# Sets the memory, gets the content or resets the content of the memory.
+
 from cocotb.handle import Immediate
 
 class MemoryModelHelper:
