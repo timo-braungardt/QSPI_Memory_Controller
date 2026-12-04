@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+# SPDX-FileCopyrightText: 2021 Spencer Chang
+
+# Class:    QSpiFlashMemory
+#
+# cocotb helper class to simulate a Quad SPI Interface.
+
 import os
 import logging
 from cocotbext.qspi import QSpiSubordinateBase, QSpiBus, QSpiConfig

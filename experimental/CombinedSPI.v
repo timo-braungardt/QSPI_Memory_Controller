@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-Combined SPI
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to test switching between SPI and QSPI modes.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Combined SPI
+
+    Module to test switching between SPI and QSPI modes.
 */
 
 module CombinedSPI (

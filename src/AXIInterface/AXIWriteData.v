@@ -1,4 +1,15 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIWriteData
+
+    Handles the Write Data interface.
+    Backpreasure from the manager will be passed to the SPI interface.
+*/
 
 module AXIWriteData #(
     // Width of data bus in bits

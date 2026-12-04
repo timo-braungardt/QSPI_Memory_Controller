@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-QSPI Transmitter
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to convert a data word to the SPI and QSPI protocol.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   QSPI Transmitter
+
+    Module to convert a data word to the SPI and QSPI protocol.
 */
 
 module QuadSPITransmitter #(

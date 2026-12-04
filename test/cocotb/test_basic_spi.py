@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
 import os
 from pathlib import Path
 import cocotb

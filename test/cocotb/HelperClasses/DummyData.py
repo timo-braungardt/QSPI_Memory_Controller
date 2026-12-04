@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+# Class:    DummyData
+#
+# Helper class to hold the test data and convert it to different representations.
+
 import random
 
 

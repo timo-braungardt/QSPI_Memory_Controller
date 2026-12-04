@@ -1,9 +1,14 @@
 `timescale 1ns / 100ps
 /*
-Quad SPI
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to test the quad spi protocoll.
-Cannot talk single spi.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Quad SPI
+
+    Module to test the quad spi protocoll.
+    Cannot talk single spi.
 */
 
 module QuadSPI (

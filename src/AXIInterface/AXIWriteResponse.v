@@ -1,4 +1,15 @@
 `timescale 1ns / 100ps
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   AXIWriteResponse
+
+    Handles the Write Response interface.
+    At the moment only respondes with RESPONSE_OKAY
+*/
 
 module AXIWriteResponse #(
     // Width of ID signal

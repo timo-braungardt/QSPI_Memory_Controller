@@ -1,14 +1,17 @@
 `timescale 1ns / 100ps
 /*
-OSPI Controller
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to handle the SPI-Flash interface via the SPI transmitter.
-What it does:
- - prepare the correct opcode for the transmitter based on axi read/write
- - send a write enable before sending a write command
- - multiplex configuration bits instead of data to the transmitter
- - multiplex the bytes to the transmitter based on the burst length
- - counts how many bytes are transfered
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   OSPI Controller
+
+    Module to handle the SPI-Flash interface via the SPI transmitter.
+    What it does:
+    - prepare the correct opcode for the transmitter based on axi read/write
+    - send a write enable before sending a write command
+    - multiplex configuration bits instead of data to the transmitter
 */
 
 module OctalSPIController #(
