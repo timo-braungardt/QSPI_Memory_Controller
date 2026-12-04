@@ -69,12 +69,12 @@ module Octal_Memory_Controller_wrapper #(
     localparam INFINEON_CHIP = 1;
     localparam APMEMORY_CHIP = 2;
 
-    // the #1 delay is necessary for simulation, so that the data changes after the clock edge.
+    // the delay is necessary for simulation, so that the data changes after the clock edge.
     // in hardware this has to be done with the timing constraints
-    assign #1 data = (spi_data_output_enable) ? spi_o_data : 8'bz;
+    assign #5000 data = (spi_data_output_enable) ? spi_o_data : 8'bz;
     assign spi_i_data = data;
 
-    assign #1 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
+    assign #5000 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
     assign spi_i_data_strobe = data_strobe;
 
     OctalMemoryController #(

@@ -22,15 +22,24 @@ module OctalSPIController #(
     input reset_neg,
     input go,
 
+    /* verilator lint_off UNUSEDSIGNAL */
+    // the lower 2 bits are not used, because we always write a word at the moment
     input  [ADDRESS_LENGTH-1:0] i_address,
+    /* verilator lint_on UNUSEDSIGNAL */
     input                       i_write_enable,
-    input                       i_last_word,
+
+    input                       i_write_last_word,
+    input                       i_write_valid,
     input  [    STRB_WIDTH-1:0] i_write_data_word_mask,
     input  [    DATA_WIDTH-1:0] i_write_data,
+    output                      o_write_ready,
+
+    input                       i_read_last_word,
+    input                       i_read_ready,
     output [    DATA_WIDTH-1:0] o_read_data,
+    output                      o_read_valid,
+
     output                      o_busy,
-    output                      o_next_word,
-    output                      o_recieved_next_word,
 
     // SPI Pins
     output o_bus_clock,
@@ -71,24 +80,37 @@ module OctalSPIController #(
     reg  [      STRB_WIDTH-1:0] data_mask_nxt;
     reg  [      STRB_WIDTH-1:0] data_mask_reg;
     reg  [      DATA_WIDTH-1:0] data_read_reg;
+    reg                         read_valid_reg;
+    reg                         read_valid_nxt;
     wire                        start_transmission;
     wire                        transmitter_finish;
-    wire                        spi_write_next_byte;
     wire                        spi_read_next_byte;
-    reg                         write_next_word_nxt;
-    reg                         write_next_word_reg;
-    reg                         read_next_word_nxt;
-    reg                         read_next_word_reg;
-    reg                         last_word_nxt;
-    reg                         last_word_reg;
-    reg  [DATA_BYTES_MSB-1 : 0] byte_index_nxt;
-    reg  [DATA_BYTES_MSB-1 : 0] byte_index_reg;
+    reg  [DATA_BYTES_MSB-1 : 0] write_byte_index_nxt;
+    reg  [DATA_BYTES_MSB-1 : 0] write_byte_index_reg;
+    reg  [DATA_BYTES_MSB-1 : 0] read_byte_index_nxt;
+    reg  [DATA_BYTES_MSB-1 : 0] read_byte_index_reg;
     reg  [            BYTE-1:0] byte_pointer;
     reg                         byte_pointer_mask;
     wire [            BYTE-1:0] read_byte;
-    reg                         last_byte_nxt;
-    reg                         last_byte_reg;
+    wire                        read_ready;
+    wire                        write_last_byte_comb;
+    wire                        read_last_byte_comb;
     wire [  ADDRESS_LENGTH-1:0] word_alligned_address;
+
+    // Data Bus
+    reg  [    DATA_WIDTH-1 : 0] write_data_reg;
+    reg  [    DATA_WIDTH-1 : 0] write_data_nxt;
+    reg  [      STRB_WIDTH-1:0] write_data_byte_mask_reg;
+    reg  [      STRB_WIDTH-1:0] write_data_byte_mask_nxt;
+    reg                         write_valid_reg;
+    reg                         write_valid_nxt;
+    reg                         write_last_word_reg;
+    reg                         write_last_word_nxt;
+    reg                         read_last_word_reg;
+    reg                         read_last_word_nxt;
+    wire                        is_transmitter_write_ready;
+
+    assign o_write_ready = (is_transmitter_write_ready && (write_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1))) || !write_valid_reg;
 
     // Config stuff - ToDo: this should be later configured using a second port (issue #16)
     wire                        config_write_address;
@@ -127,10 +149,14 @@ module OctalSPIController #(
     localparam [OPCODE_LENGTH -1 : 0] OPCODE_WRITE_ANY_REG = 8'h00;
     //localparam [OPCODE_LENGTH -1 : 0] OPCODE_LONG_ADDRESS_ENABLE = 8'h00;
 
-    assign o_next_word = write_next_word_reg;
-    assign o_recieved_next_word = read_next_word_reg;
+    assign o_read_valid = read_valid_reg;
     localparam WORD_LENGTH = $clog2(DATA_BYTES);
     assign word_alligned_address = {i_address[ADDRESS_LENGTH-1 : WORD_LENGTH], {WORD_LENGTH{1'b0}}};
+
+    assign read_ready = i_read_ready || !read_valid_reg;
+
+    assign read_last_byte_comb = (read_last_word_reg && read_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1));
+    assign write_last_byte_comb = (write_last_word_reg && write_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1));
 
     // Temp counter for correct reset
     reg reset_neg_spi;
@@ -164,13 +190,19 @@ module OctalSPIController #(
         .i_config_read_data(config_read_data),
         .i_config_write_data(config_write_data),
         .i_config_write_address(config_write_address),
-        .i_last_byte(last_byte_reg),
+
+        .i_write_last_byte(write_last_byte_comb),
+        .i_write_valid(write_valid_reg),
         .i_write_data_byte_mask(byte_pointer_mask),
         .i_write_data(byte_pointer),
+        .o_write_ready(is_transmitter_write_ready),
+
+        .i_read_last_byte(read_last_byte_comb),
+        .i_read_ready(read_ready),
         .o_read_data(read_byte),
+        .o_read_valid(spi_read_next_byte),
+
         .o_finish(transmitter_finish),
-        .o_write_next_byte(spi_write_next_byte),
-        .o_read_next_byte(spi_read_next_byte),
 
         // SPI Pins
         .o_bus_clock(o_bus_clock),
@@ -195,11 +227,13 @@ module OctalSPIController #(
     assign o_read_data = data_read_reg;
 
 
-    integer delay_fsm;  // ToDo: make this more beautifull - the state machine probably needs multiple delays. (issue #10)
+    integer delay_fsm_reg;  // ToDo: make this more beautifull - the state machine probably needs multiple delays. (issue #10)
+    integer delay_fsm_nxt;
     always @(*) begin : control_logic
         address_nxt = address_reg;
         opcode_nxt = opcode_reg;
         control_state_nxt = control_state_reg;
+        delay_fsm_nxt = 0;
 
         case (control_state_reg)
             IDLE: begin
@@ -226,7 +260,9 @@ module OctalSPIController #(
             end
 
             WAIT: begin
-                if (delay_fsm == DELAY_CYCLES) begin
+                delay_fsm_nxt = delay_fsm_reg + 1;
+
+                if (delay_fsm_reg == DELAY_CYCLES) begin
                     control_state_nxt = (config_is_config_operation) ? WRITE_CONFIG : WRITE;
                     opcode_nxt = (config_is_config_operation) ? OPCODE_WRITE_ANY_REG : OPCODE_WRITE;
                 end
@@ -252,63 +288,61 @@ module OctalSPIController #(
             address_reg <= 0;
             opcode_reg <= 0;
             config_is_config_operation <= 1'b0;
-            delay_fsm <= 0;
+            delay_fsm_reg <= 0;
         end else begin
             address_reg <= address_nxt;
             opcode_reg <= opcode_nxt;
             control_state_reg <= control_state_nxt;
-            delay_fsm <= 0;
-
-            if (control_state_reg == WAIT) begin
-                delay_fsm <= delay_fsm + 1;
-            end
+            delay_fsm_reg <= delay_fsm_nxt;
         end
     end
 
 
     always @(*) begin : data_logic
-        byte_index_nxt = byte_index_reg;
-        last_word_nxt = last_word_reg;
+        write_byte_index_nxt = write_byte_index_reg;
+        read_byte_index_nxt = read_byte_index_reg;
+        read_valid_nxt = read_valid_reg;
         data_in_muxed_nxt = data_in_muxed_reg;
         data_mask_nxt = data_mask_reg;
-        last_byte_nxt = last_byte_reg;
-        read_next_word_nxt = 0;
-        write_next_word_nxt = 0;
         config_data_nxt = config_data_reg;
+        write_data_nxt = write_data_reg;
+        write_data_byte_mask_nxt = write_data_byte_mask_reg;
+        write_valid_nxt = write_valid_reg;
+        write_last_word_nxt = write_last_word_reg;
+        read_last_word_nxt = i_read_last_word;
 
         // select which byte is transfered to the transmitter
-        byte_pointer = data_in_muxed_reg[byte_index_reg*8+:8];
-        byte_pointer_mask = data_mask_reg[byte_index_reg];
+        byte_pointer      = (config_is_config_operation) ? config_data_reg[write_byte_index_reg*8+:8] : write_data_reg[write_byte_index_reg*8+:8];
+        byte_pointer_mask = (config_is_config_operation) ? 0 : write_data_byte_mask_reg[write_byte_index_reg];
 
-        // to get the first data byte
-        if (control_state_reg == IDLE) begin
-            if (go) begin
-                data_in_muxed_nxt = (config_is_config_operation) ? config_data_reg : i_write_data;
-                data_mask_nxt = i_write_data_word_mask;
-                last_word_nxt = (config_is_config_operation) ? 1'b1 : i_last_word;
-                byte_index_nxt = 0;
-                last_byte_nxt = 0;
+        if (read_ready && spi_read_next_byte) begin
+            if (read_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
+                read_byte_index_nxt = 0;
+                read_valid_nxt = 1;
+            end else begin
+                read_byte_index_nxt = read_byte_index_reg + 1;
+                read_valid_nxt = 0;
+            end
+        end
+        // if we have a handshake, we have to reset the valid bit 
+        else if (i_read_ready && read_valid_reg) begin
+            read_valid_nxt = 0;
+        end
+
+        // when the data is not valid, we do not advance the byte index
+        if (is_transmitter_write_ready && write_valid_reg) begin
+            if (write_byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1)) begin
+                write_byte_index_nxt = 0;
+            end else begin
+                write_byte_index_nxt = write_byte_index_reg + 1;
             end
         end
 
-        if (control_state_reg != IDLE && (last_word_reg == 1 && byte_index_nxt ==  DATA_BYTES_MSB'(DATA_BYTES - 1)))
-            last_byte_nxt = 1;
-
-        if (control_state_reg == WRITE | control_state_reg == READ | control_state_reg == WRITE_CONFIG) begin
-            if (spi_write_next_byte | spi_read_next_byte) begin
-                // ToDo: rework the spi data path (issue #14) we need it otherwise the transmitter puts out a wrong byte 
-                if (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 3))
-                    write_next_word_nxt = 1;     // ToDo: the DATA_BYTES can make problems, when it is too small (issue #10)
-
-                if (byte_index_reg == DATA_BYTES_MSB'(DATA_BYTES - 1) || (last_word_reg == 1 && byte_index_nxt ==  DATA_BYTES_MSB'(DATA_BYTES - 1))) begin
-                    byte_index_nxt = 0;
-                    read_next_word_nxt = 1;
-                end else byte_index_nxt = byte_index_reg + 1;
-
-                data_in_muxed_nxt = (config_is_config_operation) ? config_data_reg : i_write_data;
-                data_mask_nxt = i_write_data_word_mask;
-                last_word_nxt = i_last_word;
-            end
+        if (o_write_ready) begin
+            write_data_nxt = i_write_data;
+            write_data_byte_mask_nxt = i_write_data_word_mask;
+            write_valid_nxt = i_write_valid;
+            write_last_word_nxt = i_write_last_word;
         end
     end
 
@@ -318,32 +352,39 @@ module OctalSPIController #(
     always @(posedge clk) begin : data_register
         data_in_muxed_reg <= data_in_muxed_nxt;
         data_mask_reg <= data_mask_nxt;
-        last_word_reg <= last_word_nxt;
-        byte_index_reg <= byte_index_nxt;
-        last_byte_reg <= last_byte_nxt;
-        read_next_word_reg <= read_next_word_nxt;
-        write_next_word_reg <= write_next_word_nxt;
+        write_byte_index_reg <= write_byte_index_nxt;
+        read_byte_index_reg <= read_byte_index_nxt;
+        read_valid_reg <= read_valid_nxt;
         config_data_reg <= config_data_nxt;
         data_read_reg <= data_read_reg;
+        write_data_reg <= write_data_nxt;
+        write_data_byte_mask_reg <= write_data_byte_mask_nxt;
+        write_valid_reg <= write_valid_nxt;
+        write_last_word_reg <= write_last_word_nxt;
+        read_last_word_reg <= read_last_word_nxt;
 
-        if (spi_read_next_byte & ~last_byte_reg) begin
-            data_read_reg[byte_index_reg*8+:8] <= read_byte;
+        if (read_ready) begin
+            data_read_reg[read_byte_index_reg*8+:8] <= read_byte;
         end
 
         if (!reset_neg) begin
             data_in_muxed_reg <= 0;
             data_mask_reg <= 0;
-            last_word_reg <= 0;
-            byte_index_reg <= 0;
-            last_byte_reg <= 0;
+            write_byte_index_reg <= 0;
+            read_byte_index_reg <= 0;
             data_read_reg <= 0;
-            read_next_word_reg <= 0;
-            write_next_word_reg <= 0;
+            read_valid_reg <= 0;
             config_data_reg <= {
                 24'd0, CONFIG_QSPI_ENABLE
             };  // this is set only on reset - it should be more configurable (issue #16)
             // problem is, that on the go signal, the transmitter is started. So on the next clock edge it will sample the data.
             // if the config_data_nxt is set to the correct value, then it arrives a cycle late.
+
+            write_data_reg <= 0;
+            write_data_byte_mask_reg <= 0;
+            write_valid_reg <= 0;
+            write_last_word_reg <= 0;
+            read_last_word_reg <= 0;
         end
     end
 

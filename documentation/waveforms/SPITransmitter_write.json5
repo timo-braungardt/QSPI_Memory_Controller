@@ -1,0 +1,23 @@
+{ signal: [
+  { name: "clk",                wave: "P..............." },
+  {},
+  { name: "chip_select_neg",    wave: "10.............." },
+  { name: "bus_clock",          wave: "l.hlhlhlhlhlhlhl", node: '...........a' },
+  { name: "spi_data",           wave: "03.5...0...44440", data: ["opcode", "address", "data0", "data1", "data2", "data3"], phase: -0.5, node: '...........b'},
+  { name: "spi_data_strobe",    wave: "0..........1...0" , phase: -0.5},
+  {},
+  { name: "i_write_last_byte",  wave: "0............10." },
+  { name: "i_write_valid",      wave: "1.............0." },
+  { name: "i_write_data",       wave: "44..........440.", data: ["data0", "data1", "data2", "data3"] },
+  { name: "i_write_mask",       wave: "1.............0." },
+  { name: "o_write_ready",      wave: "10.........1..0." },
+],
+
+edge: [
+  'a->b'
+],
+
+head:{
+   text:'SPITransmitter Datapath Write'
+ }
+}

@@ -1,5 +1,14 @@
 # Files with dependencies are set up to be linted by the verilator CI job
 groups:
+  - top: AXIInterface
+    files:
+      - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
+      - src/AXIInterface/AXIWriteRequest.v
+      - src/AXIInterface/AXIWriteData.v
+      - src/AXIInterface/AXIWriteResponse.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
   - top: Basic_AXI_SPI
     files: 
       - experimental/Basic_AXI_SPI.v
@@ -19,7 +28,13 @@ groups:
       - src/OctalMemoryController.v
       - src/OctalSPIController.v 
       - src/OctalSPITransmitter.v
-      - src/AXIInterface.v
+      - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
+      - src/AXIInterface/AXIWriteRequest.v
+      - src/AXIInterface/AXIWriteData.v
+      - src/AXIInterface/AXIWriteResponse.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
   - top: OctalSPIController
     files: 
       - src/OctalSPIController.v

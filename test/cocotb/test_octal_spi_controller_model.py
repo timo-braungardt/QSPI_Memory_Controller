@@ -1,10 +1,12 @@
 import os
 from pathlib import Path
+import itertools
 import cocotb
 from cocotb_tools.runner import get_runner
 from cocotb.triggers import Timer, RisingEdge, FallingEdge, ClockCycles, First
 from cocotb.clock import Clock
-from HelperClasses import DummyData, MemoryModelHelper
+from cocotb.handle import Immediate
+from HelperClasses import DummyData, MemoryModelHelper, DataHandler
 from unittest import SkipTest
 
 DATA_WIDTH = int(os.environ.get("PARAM_DATA_WIDTH", 32))
@@ -24,6 +26,7 @@ class OPCODE:
 
 async def reset_model(dut):
     dut.test_number.value = dut.test_number.value + 1
+    dut.i_write_valid.value = False
     dut.reset_neg.value = 0
     await Timer(200, unit="ns")  # t_RP
     dut.reset_neg.value = 1
@@ -51,88 +54,49 @@ def check_write_enable(dut):
     return dut.Memory.bottom.WREN.value
 
 
-def config_transaction(dut, opcode, address=0, data=0, only_one_word=True):
-    dut.i_address.value = address
-    dut.i_last_word.value = only_one_word
+def config_transaction(dut, opcode, address=0):
+    dut.i_address.value = Immediate(address)
+    dut.i_last.value = Immediate(False)
+    dut.i_write_valid.value = Immediate(False)
+    dut.i_write_enable.value = Immediate(False)
 
     if opcode == OPCODE.write:
-        dut.i_write_data.value = data
-        dut.i_write_data_word_mask.value = 0
-        dut.i_write_enable.value = True
+        dut.i_write_valid.value = Immediate(True)
+        dut.i_write_enable.value = Immediate(True)
 
     if opcode == OPCODE.read:
-        dut.i_write_enable.value = False
+        dut.i_write_enable.value = Immediate(False)
 
     if opcode == OPCODE.read_id:
         dut.i_address.value = 0
-        dut.i_write_enable.value = False
-
-
-async def handle_write_burst(dut, test_data):
-    num_loops = test_data.num_bytes // DATA_WIDTH_BYTES
-    last_num_bytes = test_data.num_bytes - (DATA_WIDTH_BYTES * num_loops)
-    if test_data.num_bytes <= DATA_WIDTH_BYTES:
-        dut.i_last_word.value = True
-
-    await dut.o_next_word.value_change
-
-    for i in range(1, num_loops):
-        await First(RisingEdge(dut.bus_clock), FallingEdge(dut.bus_clock))
-        if i == num_loops - 1:
-            dut.i_last_word.value = True
-
-        dut.i_write_data.value = test_data.get_test_number_word(i * DATA_WIDTH_BYTES)
-
-    if last_num_bytes != 0:
-        await First(RisingEdge(dut.bus_clock), FallingEdge(dut.bus_clock))
-        dut.i_write_data.value = test_data.get_test_number_word(
-            num_loops * DATA_WIDTH_BYTES, last_num_bytes
-        )
-
-    await wait_for_idle(dut)
-
-
-async def handle_read_burst(dut, num_bytes):
-    num_loops = num_bytes // DATA_WIDTH_BYTES
-    if num_bytes <= DATA_WIDTH_BYTES:
-        dut.i_last_word.value = True
-
-    recieved_data = []
-
-    for i in range(num_loops):
-        await RisingEdge(dut.o_recieved_next_word)
-        if i == num_loops - 1:
-            dut.i_last_word.value = True
-
-        for x in range(DATA_WIDTH_BYTES):
-            lower = x * 8
-            upper = (x+1) *8 -1
-            data = dut.o_read_data.value
-            recieved_data.append(data[upper:lower].to_unsigned())
-        dut.Controller.data_read_reg.value = 0  # ToDo: the other bytes have to be masked (issue #18)
-
-    await wait_for_idle(dut)
-    return recieved_data[:num_bytes]
+        dut.i_write_enable.value = Immediate(False)
 
 
 @cocotb.test()
 async def write_test(dut):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
+    num_bytes = 4
 
     await Timer(50, unit="ns")
     await reset_model(dut)
-    test_data = DummyData(1)
+    test_data = DummyData(num_bytes)
     address = 0x001000
 
-    config_transaction(dut, OPCODE.write, address=address, data=test_data.get_test_number())
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, [0]*2*num_bytes)
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write()
     await trigger_go(dut)
     await wait_for_idle(dut)
     await wait_for_idle(dut)
     await T_rwr
 
-    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, 1)
-    assert memory_data == test_data.get_test_array()
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, 2*num_bytes)
+    # the controller shall only write one byte
+    extended_test_data = test_data.get_test_array()
+    extended_test_data.extend([0]*4)
+    assert memory_data == extended_test_data
 
 
 @cocotb.test()
@@ -146,8 +110,9 @@ async def write_mask_test(dut):
     address = 0x000100
 
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, [0]*4)
-    config_transaction(dut, OPCODE.write, address=address, data=test_data.get_test_number())
-    dut.i_write_data_word_mask.value = 0b0110
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write(byte_mask=0b0110)
     await trigger_go(dut)
     await wait_for_idle(dut)
     await wait_for_idle(dut)
@@ -173,17 +138,19 @@ async def read_test(dut):
 
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
 
-    config_transaction(dut, OPCODE.read, address=address, data=test_data.get_test_number(), only_one_word=True)
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+    handler.start_read(4, DATA_WIDTH_BYTES)
     await trigger_go(dut)
     await wait_for_idle(dut)
 
-    recieved_data = dut.o_read_data.value
     # since now we only read word wise, we have to append some data to the test data
     # (issue #18)
     test_data._array.append(0x00)
     test_data._array.append(0xff)
     test_data._array.append(0xff)
-    assert recieved_data.to_unsigned() == test_data.get_test_number()
+    assert read_data.get_test_array() == test_data.get_test_array()
 
 
 @cocotb.test()
@@ -193,26 +160,35 @@ async def variable_latency_test(dut):
 
     await Timer(50, unit="ns")
     await reset_model(dut)
-    test_data = DummyData(1)
+    address = 0x001000
+    num_bytes = 4
+    test_data = DummyData(num_bytes)
 
-    config_transaction(dut, OPCODE.write, address=0x001000, data=test_data.get_test_number())
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write()
     await trigger_go(dut)
     await wait_for_idle(dut)
     await wait_for_idle(dut)
+    await T_rwr
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, 4)
+    assert memory_data == test_data.get_test_array()
 
     MemoryModelHelper.set_variable_latency_s70kl1283(dut.Memory)
 
-    await T_rwr
-
-    config_transaction(dut, OPCODE.read, address=0x001000, data=test_data.get_test_number())
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+    handler.start_read(num_bytes, DATA_WIDTH_BYTES)
     await trigger_go(dut)
     await wait_for_idle(dut)
 
-    assert dut.o_read_data.value.to_unsigned() == test_data.get_test_number()
+    assert read_data.get_test_array() == test_data.get_test_array()
 
 
 @cocotb.test()
-@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2])
+@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2, DATA_WIDTH_BYTES*32])
 async def write_burst_test(dut, num_bytes):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
@@ -223,11 +199,12 @@ async def write_burst_test(dut, num_bytes):
     print(test_data.get_test_array())
     address = 0x002000
 
-    has_only_one_word = True if num_bytes <= DATA_WIDTH_BYTES else False
-
-    config_transaction(dut, OPCODE.write, address=address, data=test_data.get_test_number_word(0, DATA_WIDTH_BYTES), only_one_word=has_only_one_word)
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write()
     await trigger_go(dut)
-    await handle_write_burst(dut, test_data)
+    await wait_for_idle(dut)
+    await wait_for_idle(dut)
     await T_rwr
 
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes)
@@ -236,7 +213,7 @@ async def write_burst_test(dut, num_bytes):
 
 
 @cocotb.test()
-@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2])
+@cocotb.parametrize(num_bytes=[DATA_WIDTH_BYTES, DATA_WIDTH_BYTES*2, DATA_WIDTH_BYTES*32])
 async def read_burst_test(dut, num_bytes):
     c = Clock(dut.clk, 20, "ns")
     cocotb.start_soon(c.start())
@@ -246,15 +223,139 @@ async def read_burst_test(dut, num_bytes):
     test_data = DummyData(num_bytes)
     print(test_data.get_test_array())
     address = 0x002010
-
-    has_only_one_word = True if num_bytes <= DATA_WIDTH_BYTES else False
     
     MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
 
-    config_transaction(dut, OPCODE.read, address=address, data=test_data.get_test_number(), only_one_word=has_only_one_word)
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+    handler.start_read(num_bytes, DATA_WIDTH_BYTES)
+    
     await trigger_go(dut)
-    recieved_data = await handle_read_burst(dut, test_data.num_bytes)
-    assert recieved_data == test_data.get_test_array()
+    await wait_for_idle(dut)
+
+    assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test()
+@cocotb.parametrize(num_bytes=[32])
+async def read_write_multiple_test(dut, num_bytes):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    address = 0x002000
+
+    for i in range(5):
+        # write
+        await Timer(50, unit="ns")
+        test_data = DummyData(num_bytes)
+
+        config_transaction(dut, OPCODE.write, address=address)
+        write_handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+        write_handler.start_write()
+        await trigger_go(dut)
+        await wait_for_idle(dut)
+        await wait_for_idle(dut)
+        await T_rwr
+
+        memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes)
+        print(memory_data)
+        print(test_data.get_test_array())
+        assert memory_data == test_data.get_test_array()
+
+        # stop handler, otherwise we have multiples running in parallel
+        write_handler.stop()
+
+        # read
+        config_transaction(dut, OPCODE.read, address=address)
+        read_data = DummyData(0)
+        read_handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+        read_handler.start_read(num_bytes, DATA_WIDTH_BYTES)
+        
+        await trigger_go(dut)
+        await wait_for_idle(dut)
+
+        # stop handler, otherwise we have multiples running in parallel
+        read_handler.stop()
+
+        print(read_data.get_test_array())
+        print(test_data.get_test_array())
+        assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test()
+@cocotb.parametrize()
+async def read_long_pause_test(dut):
+    """
+    test is the data preserved, when we pause the data stream until the controller is already finished
+    """
+
+    num_bytes = 4
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(num_bytes)
+    print(test_data.get_test_array())
+    address = 0x002010
+    
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
+
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data, DATA_WIDTH_BYTES)
+    pause = [0] * 60
+    pause.extend([1, 1, 1, 1])
+    handler.start_read(num_bytes, DATA_WIDTH_BYTES, pause_pattern=itertools.cycle(pause))
+    
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    # wait some more cycles, because of the long pause
+    await ClockCycles(dut.clk, 10, rising=True)
+
+    assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test(timeout_time=50, timeout_unit='us')
+async def write_long_pause_test(dut):
+    """
+    test is the data is written, when we pause the data stream until the controller would already start writing data
+    """
+
+    num_bytes = 8
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(num_bytes)
+    test_data.generate_ordered_test_array(num_bytes)
+    print(test_data.get_test_array())
+    address = 0x002010
+    pause = [0] * 70
+    pause.extend([1] * 10)
+    
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address-2, num_bytes+4)
+
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write(pause_pattern=itertools.cycle(pause))
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    # wait some more cycles, because of the long pause
+    await ClockCycles(dut.clk, 10, rising=True)
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes)
+    assert memory_data == test_data.get_test_array()
+
+
+# ToDo: add test for configuration operation (issue #16)
 
 
 @cocotb.test()
