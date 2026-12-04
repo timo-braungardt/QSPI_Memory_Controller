@@ -327,6 +327,39 @@ async def read_long_idle_test(dut, params):
     assert dut.Controller.AXI_Interface.AXIArbiterInstance.state_reg.value == 0
 
 
+@cocotb.test(timeout_time=50, timeout_unit='us')
+@cocotb.parametrize(params=[(4, 0x0500), (16, 0x0500)])
+async def write_long_idle_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    axi_master = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.reset_neg, reset_active_level=False)
+    await reset_model(dut)
+
+    num_bytes, addr = params
+    test_data = DummyData(num_bytes)
+
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, addr-2, num_bytes+4)
+
+    pause = [1] * 60
+    pause.extend([0] * 10)
+
+    axi_master.write_if.w_channel.set_pause_generator(pause)
+
+    write_task = cocotb.start_soon(axi_master.write(addr, test_data.get_test_array()))
+    await write_task
+
+    await T_rwr
+
+    await ClockCycles(dut.clk, 10)
+
+    test_array = test_data.get_test_array()
+    
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, num_bytes)
+    assert memory_data == test_array
+
+
 def test_octal_memory_controller_model(wave=False):
     """
     Integration test of all modules in memory controller.

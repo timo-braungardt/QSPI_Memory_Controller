@@ -319,6 +319,42 @@ async def read_long_pause_test(dut):
     assert read_data.get_test_array() == test_data.get_test_array()
 
 
+@cocotb.test(timeout_time=50, timeout_unit='us')
+async def write_long_pause_test(dut):
+    """
+    test is the data is written, when we pause the data stream until the controller would already start writing data
+    """
+
+    num_bytes = 8
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(num_bytes)
+    test_data.generate_ordered_test_array(num_bytes)
+    print(test_data.get_test_array())
+    address = 0x002010
+    pause = [0] * 70
+    pause.extend([1] * 10)
+    
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address-2, num_bytes+4)
+
+    config_transaction(dut, OPCODE.write, address=address)
+    handler = DataHandler(interface=dut, data=test_data, bus_width=DATA_WIDTH_BYTES)
+    handler.start_write(pause_pattern=itertools.cycle(pause))
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    # wait some more cycles, because of the long pause
+    await ClockCycles(dut.clk, 10, rising=True)
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes)
+    assert memory_data == test_data.get_test_array()
+
+
 # ToDo: add test for configuration operation (issue #16)
 
 
