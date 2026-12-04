@@ -37,8 +37,8 @@ module AXIArbiter (
 
     always @(*) begin
         state_nxt = state_reg;
-        read_pulse_nxt = read_pulse_reg;
-        write_pulse_nxt = write_pulse_reg;
+        read_pulse_nxt = 0;
+        write_pulse_nxt = 0;
 
         case (state_reg)
             STATE_IDLE: begin
