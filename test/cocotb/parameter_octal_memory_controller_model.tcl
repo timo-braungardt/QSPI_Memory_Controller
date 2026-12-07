@@ -8,6 +8,9 @@ add wave sim:/Octal_Memory_Controller_wrapper/chip_select_neg;
 add wave sim:/Octal_Memory_Controller_wrapper/bus_clock;
 add wave sim:/Octal_Memory_Controller_wrapper/Controller/SPI_Controller/SPI_Transmitter/state_reg;
 
+add wave -position end  sim:/Octal_Memory_Controller_wrapper/Memory/bottom/Viol
+add wave -position end  sim:/Octal_Memory_Controller_wrapper/Controller/SPI_Controller/timeout_counter_reg
+
 add wave -position end  sim:/Octal_Memory_Controller_wrapper/Controller/AXI_Interface/AXIReadDataInstance/o_axi_rlast
 add wave -position end  sim:/Octal_Memory_Controller_wrapper/Controller/AXI_Interface/AXIReadDataInstance/i_axi_rready
 add wave -position end  sim:/Octal_Memory_Controller_wrapper/Controller/AXI_Interface/AXIReadDataInstance/o_axi_rdata
