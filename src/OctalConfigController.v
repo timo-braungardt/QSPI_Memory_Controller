@@ -18,6 +18,6 @@ module OctalConfigController (
 );
 
     assign CONFIGURATION_VECTOR[`SMCP_SYS_FREQUENCY]   = 32'd20;
-    assign CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW] = 32'd1000;
+    assign CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW] = 32'd4000;
 
 endmodule

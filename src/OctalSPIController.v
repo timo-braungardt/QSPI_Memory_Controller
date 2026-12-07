@@ -102,6 +102,8 @@ module OctalSPIController #(
     wire                        write_last_byte_comb;
     wire                        read_last_byte_comb;
     wire [  ADDRESS_LENGTH-1:0] word_alligned_address;
+    reg  [                31:0] timeout_counter_nxt;
+    reg  [                31:0] timeout_counter_reg;
 
     // Data Bus
     reg  [    DATA_WIDTH-1 : 0] write_data_reg;
@@ -243,6 +245,11 @@ module OctalSPIController #(
         opcode_nxt = opcode_reg;
         control_state_nxt = control_state_reg;
         delay_fsm_nxt = 0;
+        timeout_counter_nxt = 0;
+
+        if (!o_chip_select_neg) begin
+            timeout_counter_nxt = timeout_counter_reg + system_clock_frequency;
+        end
 
         case (control_state_reg)
             IDLE: begin
@@ -298,11 +305,13 @@ module OctalSPIController #(
             opcode_reg <= 0;
             config_is_config_operation <= 1'b0;
             delay_fsm_reg <= 0;
+            timeout_counter_reg <= 0;
         end else begin
             address_reg <= address_nxt;
             opcode_reg <= opcode_nxt;
             control_state_reg <= control_state_nxt;
             delay_fsm_reg <= delay_fsm_nxt;
+            timeout_counter_reg <= timeout_counter_nxt;
         end
     end
 
