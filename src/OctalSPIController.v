@@ -14,6 +14,8 @@
     - multiplex configuration bits instead of data to the transmitter
 */
 
+`include "OctalConfigHeader.vh"
+
 module OctalSPIController #(
     parameter ADDRESS_LENGTH = 32,
     parameter DATA_WIDTH = 32,
@@ -24,6 +26,7 @@ module OctalSPIController #(
     input clk,
     input reset_neg,
     input go,
+    input [`SMCP_WIDTH-1:0] CONFIGURATION_VECTOR,
 
     /* verilator lint_off UNUSEDSIGNAL */
     // the lower 2 bits are not used, because we always write a word at the moment
@@ -120,6 +123,9 @@ module OctalSPIController #(
     wire                        config_write_data;
     wire                        config_read_data;
     reg                         config_is_config_operation;
+
+    wire [31:0] system_clock_frequency = CONFIGURATION_VECTOR[`SMCP_SYS_FREQUENCY];
+    wire [31:0] memory_max_select_low  = CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW];
 
     // states control FSM
     localparam NUM_STATES = 6;

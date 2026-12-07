@@ -10,6 +10,8 @@
     Module to wrap all components together and connect the AXI to the Octal SPI Controller.
 */
 
+`include "OctalConfigHeader.vh"
+
 module OctalMemoryController #(
     parameter ADDR_WIDTH = 32,
     parameter DATA_WIDTH = 32,
@@ -90,6 +92,12 @@ module OctalMemoryController #(
     wire [STRB_WIDTH-1:0] axi_wstrb;
     wire                  axi_write_vaild;
 
+    wire [`SMCP_WIDTH-1:0] CONFIGURATION_VECTOR;
+
+    OctalConfigController ConfigInstance(
+        .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR)
+    );
+
 
     OctalSPIController #(
         .ADDRESS_LENGTH(ADDR_WIDTH),
@@ -99,6 +107,7 @@ module OctalMemoryController #(
         .clk(clk),
         .reset_neg(reset_neg),
         .go(axi_start_transaction),
+        .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR),
 
         .i_address(axi_address),
         .i_write_enable(axi_write_enable),

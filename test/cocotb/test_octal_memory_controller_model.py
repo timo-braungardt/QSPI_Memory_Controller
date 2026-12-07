@@ -379,6 +379,7 @@ def test_octal_memory_controller_model(wave=False):
         proj_path / "../../src/OctalSPIController.v",
         proj_path / "../../src/OctalSPITransmitter.v",
         proj_path / "../../src/OctalMemoryController.v",
+        proj_path / "../../src/OctalConfigController.v",
         proj_path / "../../src/AXIInterface/AXIArbiter.v",
         proj_path / "../../src/AXIInterface/AXIInterface.v",
         proj_path / "../../src/AXIInterface/AXIWriteRequest.v",
