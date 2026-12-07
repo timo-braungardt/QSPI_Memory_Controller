@@ -28,6 +28,7 @@ groups:
       - src/OctalMemoryController.v
       - src/OctalSPIController.v 
       - src/OctalSPITransmitter.v
+      - src/OctalConfigController.v
       - src/AXIInterface/AXIInterface.v
       - src/AXIInterface/AXIArbiter.v
       - src/AXIInterface/AXIWriteRequest.v
