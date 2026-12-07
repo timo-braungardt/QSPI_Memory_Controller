@@ -31,6 +31,10 @@ async def reset_model(dut):
     dut.reset_neg.value = 1
     await Timer(200, unit="ns")  # t_RH
 
+    # reset timing violation register
+    dut.Memory.top.Viol.value = 0
+    dut.Memory.bottom.Viol.value = 0
+
     if dut.Memory.bottom.PoweredUp.value == 0:
         await dut.Memory.bottom.PoweredUp.value_change
 
@@ -65,6 +69,7 @@ async def write_alligned_test(dut, params):
     
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, test_data.num_bytes)
     assert memory_data == test_data.get_test_array()
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -90,6 +95,7 @@ async def read_alligned_test(dut, params):
         
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -122,6 +128,7 @@ async def readwrite_unalligned_test(dut, params):
 
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test()
@@ -154,6 +161,7 @@ async def write_length_test(dut):
 
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr +2, 4)
     assert memory_data == [0xff] *4
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test()
@@ -184,6 +192,7 @@ async def write_byte_masking(dut):
     assert memory_data[1] == 0xAA
     assert memory_data[2] == 0xBB
     assert memory_data[3] == 0xCC
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test()
@@ -215,6 +224,7 @@ async def write_idle_cycles_test(dut, params):
     
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, num_bytes)
     assert memory_data == test_array
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -244,6 +254,7 @@ async def read_idle_cycles_test(dut, params):
 
     data = read_task.result()
     assert list(data.data) == test_data.get_test_array()
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test()
@@ -271,6 +282,7 @@ async def write_multiple_test(dut, params):
         
         memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, test_data.num_bytes)
         assert memory_data == test_data.get_test_array()
+        assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -297,6 +309,7 @@ async def read_multiple_test(dut, params):
             
         data = read_task.result()
         assert list(data.data) == test_data.get_test_array()
+        assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -328,6 +341,7 @@ async def read_long_idle_test(dut, params):
     
     await ClockCycles(dut.clk, 3)
     assert dut.Controller.AXI_Interface.AXIArbiterInstance.state_reg.value == 0
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 @cocotb.test(timeout_time=50, timeout_unit='us')
@@ -361,6 +375,7 @@ async def write_long_idle_test(dut, params):
     
     memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, addr, num_bytes)
     assert memory_data == test_array
+    assert not MemoryModelHelper.get_violation_s70kl1283(dut.Memory)
 
 
 def test_octal_memory_controller_model(wave=False):

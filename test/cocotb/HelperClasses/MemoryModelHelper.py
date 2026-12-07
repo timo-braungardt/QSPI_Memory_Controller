@@ -61,3 +61,7 @@ class MemoryModelHelper:
     def reset_memory_s70kl1283(model, address, length):
         for i in range(0, length):
             model.bottom.Mem[address + i].value = Immediate(0xffff)
+
+
+    def get_violation_s70kl1283(model):
+        return (model.bottom.Viol.value == 1)
