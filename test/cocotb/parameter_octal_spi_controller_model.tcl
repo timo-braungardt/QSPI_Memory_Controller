@@ -26,5 +26,14 @@ add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmi
 add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/i_write_data
 add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/o_write_ready
 
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/control_state_reg
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/transmitter_finish
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/state_reg
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/write_last_byte_reg_p2
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/is_transfer_even
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Controller/SPI_Transmitter/count_reg
+
+add wave -position end  sim:/Octal_SPI_Controller_wrapper/Memory/bottom/Data_in
+
 run -all;
 wave zoom full

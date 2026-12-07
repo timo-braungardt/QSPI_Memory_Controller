@@ -15,5 +15,9 @@ add wave -position end  sim:/Octal_SPI_wrapper/Controller/i_write_data
 add wave -position end  sim:/Octal_SPI_wrapper/Controller/i_write_data_byte_mask
 add wave -position end  sim:/Octal_SPI_wrapper/Controller/o_write_ready
 
+add wave -position end  sim:/Octal_SPI_wrapper/Controller/write_valid_reg
+add wave -position end  sim:/Octal_SPI_wrapper/Controller/write_valid_reg_p2
+add wave -position end  sim:/Octal_SPI_wrapper/Controller/is_transfer_even
+
 run -all;
 wave zoom full
