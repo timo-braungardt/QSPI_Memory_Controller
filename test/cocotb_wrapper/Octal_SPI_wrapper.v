@@ -22,6 +22,7 @@ module Octal_SPI_wrapper #(
 );
     reg clk;
     reg go;
+    reg timeout = 1'b0;
     reg reset_neg = 1'b0;
     integer test_number = 0;
 
@@ -60,6 +61,7 @@ module Octal_SPI_wrapper #(
         .clk(clk),
         .reset_neg(reset_neg),
         .start_transmission(go),
+        .timeout(timeout),
 
         .i_address(i_address),
         .i_opcode(i_opcode),

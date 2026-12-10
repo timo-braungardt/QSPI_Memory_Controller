@@ -22,6 +22,7 @@ module OctalSPITransmitter #(
     input clk,
     input reset_neg,
     input start_transmission,
+    input timeout,
 
     input [ADDRESS_LENGTH-1:0] i_address,
     input [               7:0] i_opcode,
@@ -153,7 +154,7 @@ module OctalSPITransmitter #(
     assign o_bus_clock = bus_clock_p2_reg;
     assign o_bus_clock_neg = ~bus_clock_p2_reg;
     assign o_finish = (state_reg == FINISH);
-    assign o_read_valid = (read_valid_reg && state_reg == RECEIVE_DATA);
+    assign o_read_valid = read_valid_reg;
     assign o_spi_data_output_enable = en_data_out_reg;
     assign o_spi_data = data_out_reg;
     assign o_spi_data_strobe_output_enable = en_data_strobe;
@@ -251,8 +252,8 @@ module OctalSPITransmitter #(
             end
 
             RECEIVE_DATA: begin
-                // check for the handshake of the last byte
-                if (i_read_last_byte && read_valid_reg && i_read_ready) begin
+                // check for the handshake of the last byte, or finish at timeout
+                if (i_read_last_byte && read_valid_reg && i_read_ready || timeout) begin
                     state_nxt = CS_HIGH;
                 end
             end
@@ -331,15 +332,14 @@ module OctalSPITransmitter #(
                     data_strobe_out_nxt = 1'b1;
             end
 
-            RECEIVE_DATA: begin
-                read_valid_nxt = 1;
-                if (i_read_ready) begin  //read_next data
-                    data_read_nxt = i_spi_data;
-                end
-            end
-
             default: ;
         endcase
+
+        if (i_read_ready || ~read_valid_reg) begin
+            // the data is not valid, if we have a timeout on an even number
+            read_valid_nxt = (state_reg == RECEIVE_DATA && ~i_read_last_byte && ~(timeout && is_transfer_even));
+            data_read_nxt = i_spi_data;  //read_next data
+        end
 
         if (o_write_ready) begin
             write_data_nxt = i_write_data;

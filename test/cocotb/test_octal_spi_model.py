@@ -27,6 +27,7 @@ class OPCODE:
 async def reset_model(dut):
     dut.test_number.value = dut.test_number.value + 1
     dut.i_write_valid.value = False
+    dut.timeout.value = False
     dut.reset_neg.value = 0
     await Timer(200, unit="ns")  # t_RP
     dut.reset_neg.value = 1
@@ -322,6 +323,45 @@ async def write_paused_start_test(dut, length):
     extended_test_data = test_data.get_test_array()
     extended_test_data.append(0xff)
     assert memory_data == extended_test_data
+
+
+@cocotb.test(timeout_time=4, timeout_unit='us')
+@cocotb.parametrize(params=[(16, 1), (16, 2)]) # ,1 is even ,2 is odd
+async def timeout_read_transaction_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    [length, timeout_on] = params
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+    test_data.generate_ordered_test_array(length)
+    address = 0x002010
+
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address, test_data.get_test_array())
+
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data)
+    handler.start_read(length, timeout_on=timeout_on)
+
+    # start first read which is canceled
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    # update the address for the second transaction
+    dut.i_address.value = address + timeout_on
+
+    # start second read for the rest
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    print(read_data.get_test_array())
+    print(test_data.get_test_array())
+    assert len(handler._data._array) == test_data.num_bytes
+    assert read_data.get_test_array() == test_data.get_test_array()
 
 
 # @cocotb.test()

@@ -54,7 +54,7 @@ class DataHandler:
             self._interface.i_write_data_mask.value = 0
             self._interface.i_last.value = True
     
-    async def _run_read(self, num_bytes, bus_width = 1, pause_pattern=None):
+    async def _run_read(self, num_bytes, bus_width = 1, pause_pattern=None, timeout_on=None):
         if pause_pattern == None:
             pause_pattern = itertools.cycle([1])    # no pauses
 
@@ -81,6 +81,12 @@ class DataHandler:
                 is_ready = next(pause_pattern)
                 self._interface.i_read_ready.value = is_ready
 
+                if timeout_on is not None and index == timeout_on:
+                        self._interface.timeout.value = True
+                else:
+                    self._interface.timeout.value = False
+                
+
         finally:
             # Clean up the interface when the task is cancelled.
             # This is triggered by the CancelledError exception being raised.
@@ -91,9 +97,9 @@ class DataHandler:
         assert self._task is None, "Driver is already running!"
         self._task = cocotb.start_soon(self._run_write(byte_mask, pause_pattern))
 
-    def start_read(self, num_bytes, bus_width=1, pause_pattern=None):
+    def start_read(self, num_bytes, bus_width=1, pause_pattern=None, timeout_on=None):
         assert self._task is None, "Driver is already running!"
-        self._task = cocotb.start_soon(self._run_read(num_bytes, bus_width, pause_pattern))
+        self._task = cocotb.start_soon(self._run_read(num_bytes, bus_width, pause_pattern, timeout_on))
 
     def stop(self):
         assert self._task is not None, "Driver is not running!"
