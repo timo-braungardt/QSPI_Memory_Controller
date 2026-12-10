@@ -301,7 +301,7 @@ module OctalSPITransmitter #(
         data_out_nxt = data_out_reg;
         data_strobe_out_nxt = write_data_byte_mask_reg;
         data_read_nxt = data_read_reg;
-        read_valid_nxt = 0;
+        read_valid_nxt = read_valid_reg;
         read_last_byte_nxt = 0;
         write_data_nxt = write_data_reg;
         write_data_byte_mask_nxt = write_data_byte_mask_reg;
@@ -344,7 +344,7 @@ module OctalSPITransmitter #(
 
         if (i_read_ready || ~read_valid_reg) begin
             // the data is not valid, if we have a timeout on an even number
-            read_valid_nxt = (state_reg == RECEIVE_DATA && ~i_read_last_byte && ~(timeout && is_transfer_even));
+            read_valid_nxt = (state_reg == RECEIVE_DATA && ~(i_read_last_byte && read_valid_reg) && ~(timeout && is_transfer_even));
             data_read_nxt = i_spi_data;  //read_next data
         end
 
