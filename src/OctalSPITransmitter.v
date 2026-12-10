@@ -126,7 +126,7 @@ module OctalSPITransmitter #(
     reg                   read_last_byte_reg;
     reg                   read_last_byte_nxt;
 
-    assign o_write_ready = (state_reg == SEND_DATA) || !write_valid_reg;
+    assign o_write_ready = (state_reg == SEND_DATA && ~timeout) || !write_valid_reg;
 
     // constants
     localparam INFINEON_CHIP = 1;
@@ -266,6 +266,9 @@ module OctalSPITransmitter #(
                 if (write_last_byte_reg_p2 & is_transfer_even & count_reg == 0) begin
                     state_nxt = CS_HIGH;
                 end
+                else if (timeout) begin
+                    state_nxt = CS_HIGH;
+                end
             end
 
             CS_HIGH: state_nxt = FINISH;
@@ -325,10 +328,14 @@ module OctalSPITransmitter #(
             end
 
             SEND_DATA: begin
-                data_out_nxt = write_data_reg;
-                write_valid_nxt_p2 = write_valid_reg;
-                // if we wrote the last byte and we wrote an uneven ammount of bytes, we have to mask the next byte transfer
-                if (write_last_byte_reg_p2 & ~is_transfer_even & count_reg == 0)
+                if (~timeout) begin
+                    data_out_nxt = write_data_reg;
+                    write_valid_nxt_p2 = write_valid_reg;
+                    // if we wrote the last byte and we wrote an odd number of bytes, we have to mask the next byte transfer
+                    if (write_last_byte_reg_p2 & ~is_transfer_even & count_reg == 0)
+                        data_strobe_out_nxt = 1'b1;
+                end
+                else
                     data_strobe_out_nxt = 1'b1;
             end
 

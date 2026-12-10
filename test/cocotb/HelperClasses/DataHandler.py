@@ -20,11 +20,12 @@ class DataHandler:
         self._data = data
         self._bus_width = bus_width
 
-    async def _run_write(self, byte_mask, pause_pattern=None):
+    async def _run_write(self, byte_mask, pause_pattern=None, timeout_on=None):
         if pause_pattern == None:
             pause_pattern = itertools.cycle([1])    # no pauses
 
         index = 0
+        sent_timeout_signal = False
         is_valid = next(pause_pattern)
         try:
             self._interface.i_write_valid.value = Immediate(is_valid)
@@ -45,6 +46,13 @@ class DataHandler:
                     )
                     if index == self._data.num_bytes - self._bus_width:
                         self._interface.i_last.value = True
+                
+                if timeout_on is not None and index == timeout_on and not sent_timeout_signal:
+                    self._interface.timeout.value = True
+                    sent_timeout_signal = True
+                else:
+                    self._interface.timeout.value = False
+                
 
         finally:
             # Clean up the interface when the task is cancelled.
@@ -93,9 +101,9 @@ class DataHandler:
             self._interface.i_read_ready.value = True
             self._interface.i_last.value = True
 
-    def start_write(self, byte_mask=0, pause_pattern=None):
+    def start_write(self, byte_mask=0, pause_pattern=None, timeout_on=None):
         assert self._task is None, "Driver is already running!"
-        self._task = cocotb.start_soon(self._run_write(byte_mask, pause_pattern))
+        self._task = cocotb.start_soon(self._run_write(byte_mask, pause_pattern, timeout_on))
 
     def start_read(self, num_bytes, bus_width=1, pause_pattern=None, timeout_on=None):
         assert self._task is None, "Driver is already running!"

@@ -326,6 +326,54 @@ async def write_paused_start_test(dut, length):
 
 
 @cocotb.test(timeout_time=4, timeout_unit='us')
+@cocotb.parametrize(params=[(16, 5), (16, 4)])  # 5 is even, 6 is odd
+async def timeout_write_transaction_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    [length, timeout_on] = params
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+    test_data.generate_ordered_test_array(length)
+    address = 0x002000
+
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address-2, length+4)
+
+    config_transaction(dut, OPCODE.write_enable)
+    handler = DataHandler(dut, test_data)
+    handler.start_write(timeout_on=timeout_on)
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    await T_rwr
+
+    assert check_write_enable(dut)
+
+    # start first write, which is canceled
+    config_transaction(dut, OPCODE.write, address=address)
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    # update the address for the second transaction
+    dut.i_address.value = address + 2 # this should be relative to timeout_time, but we cannot access odd addresses
+
+    # start second write for the rest
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes +1)
+    extended_test_data = test_data.get_test_array()
+    extended_test_data.append(0xff)
+    print(memory_data)
+    print(extended_test_data)
+    assert memory_data == extended_test_data
+
+
+@cocotb.test(timeout_time=4, timeout_unit='us')
 @cocotb.parametrize(params=[(16, 1), (16, 2)]) # ,1 is even ,2 is odd
 async def timeout_read_transaction_test(dut, params):
     c = Clock(dut.clk, 20, "ns")
