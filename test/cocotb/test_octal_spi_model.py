@@ -326,6 +326,79 @@ async def write_paused_start_test(dut, length):
 
 
 @cocotb.test(timeout_time=4, timeout_unit='us')
+@cocotb.parametrize(params=[(0x301, 2), (0x301, 3)])
+async def write_odd_address_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    [address, length] = params
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+
+    MemoryModelHelper.reset_memory_s70kl1283(dut.Memory, address-2, length+4)
+
+    config_transaction(dut, OPCODE.write_enable)
+    handler = DataHandler(dut, test_data)
+    handler.start_write()
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    await T_rwr
+
+    assert check_write_enable(dut)
+
+    # start first write, which is canceled
+    config_transaction(dut, OPCODE.write, address=address)
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+    await T_rwr
+
+    memory_data = MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address, test_data.num_bytes +1)
+    extended_test_data = test_data.get_test_array()
+    extended_test_data.append(0xff)
+    print(memory_data)
+    print(extended_test_data)
+    assert memory_data == extended_test_data
+
+
+@cocotb.test(timeout_time=4, timeout_unit='us')
+@cocotb.parametrize(params=[(0x001, 2), (0x001, 3)])
+async def read_odd_address_test(dut, params):
+    c = Clock(dut.clk, 20, "ns")
+    cocotb.start_soon(c.start())
+
+    [address, length] = params
+
+    await Timer(50, unit="ns")
+    await reset_model(dut)
+    test_data = DummyData(length)
+    test_data.generate_ordered_test_array(length)
+
+    memory_data = [255]
+    memory_data.extend(test_data.get_test_array())
+
+    MemoryModelHelper.set_memory_s70kl1283(dut.Memory, address-1, memory_data)
+
+    config_transaction(dut, OPCODE.read, address=address)
+    read_data = DummyData(0)
+    handler = DataHandler(dut, read_data)
+    handler.start_read(length)
+
+    # start first read which is canceled
+    await trigger_go(dut)
+    await wait_for_idle(dut)
+
+    print(MemoryModelHelper.get_memory_s70kl1283(dut.Memory, address-1, test_data.num_bytes +3))
+
+    print(read_data.get_test_array())
+    print(test_data.get_test_array())
+    assert len(handler._data._array) == test_data.num_bytes
+    assert read_data.get_test_array() == test_data.get_test_array()
+
+
+@cocotb.test(timeout_time=4, timeout_unit='us')
 @cocotb.parametrize(params=[(16, 5), (16, 4)])  # 5 is even, 6 is odd
 async def timeout_write_transaction_test(dut, params):
     c = Clock(dut.clk, 20, "ns")
