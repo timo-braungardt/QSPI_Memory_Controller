@@ -22,6 +22,7 @@ module Octal_SPI_Controller_wrapper #(
 );
     reg clk;
     reg go;
+    reg timeout = 1'b0;
     reg reset_neg = 1'b0;
     integer test_number = 0;
 

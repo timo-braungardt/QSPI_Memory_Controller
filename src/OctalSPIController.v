@@ -195,7 +195,7 @@ module OctalSPIController #(
         .clk(clk),
         .reset_neg(reset_neg),
         .start_transmission(start_transmission),
-        .timeout(),
+        .timeout(1'b0),
 
         .i_address(address_reg),
         .i_opcode(opcode_reg),
