@@ -95,6 +95,8 @@ module OctalMemoryController #(
     wire [`SMCP_WIDTH-1:0] CONFIGURATION_VECTOR;
 
     OctalConfigController ConfigInstance(
+        .clk(clk),
+        .reset_neg(reset_neg),
         .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR)
     );
 

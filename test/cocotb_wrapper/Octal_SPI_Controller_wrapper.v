@@ -6,6 +6,8 @@
     Language: Verilog 2005
 */
 
+`include "../../src/OctalConfigHeader.vh"
+
 `timescale 1ps / 1ps
 
 module Octal_SPI_Controller_wrapper #(
@@ -55,6 +57,14 @@ module Octal_SPI_Controller_wrapper #(
     assign #1 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
     assign spi_i_data_strobe = data_strobe;
 
+    wire [`SMCP_WIDTH-1:0] CONFIGURATION_VECTOR;
+
+    OctalConfigController ConfigInstance(
+        .clk(clk),
+        .reset_neg(reset_neg),
+        .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR)
+    );
+
     OctalSPIController #(
         .ADDRESS_LENGTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
@@ -63,6 +73,7 @@ module Octal_SPI_Controller_wrapper #(
         .clk(clk),
         .reset_neg(reset_neg),
         .go(go),
+        .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR),
 
         .i_address(i_address),
         .i_write_enable(i_write_enable),

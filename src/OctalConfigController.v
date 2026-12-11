@@ -14,10 +14,22 @@
 `include "OctalConfigHeader.vh"
 
 module OctalConfigController (
+    input clk,
+    input reset_neg,
     output [`SMCP_WIDTH-1:0] CONFIGURATION_VECTOR
 );
 
-    assign CONFIGURATION_VECTOR[`SMCP_SYS_FREQUENCY]   = 32'd20;
-    assign CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW] = 32'd4000;
+    reg [31:0] system_clock_frequency;
+    reg [31:0] memory_max_select_low;
+
+    assign CONFIGURATION_VECTOR[`SMCP_SYS_FREQUENCY]   = system_clock_frequency;
+    assign CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW] = memory_max_select_low;
+
+    always @(posedge clk) begin : control_register
+        if (!reset_neg) begin
+            system_clock_frequency <= 32'd20;
+            memory_max_select_low <= 32'd4000;
+        end
+    end
 
 endmodule
