@@ -1,5 +1,6 @@
-# QSPI Memory Controller
+# nSPI Memory Controller
 A memory controller with an AXI-Interface for SPI devices.  
+Later it should be able to support SPI, DSPI, QSPI, OSPI.
 Currently OSPI PSRAM is supported by the `OctalMemoryController` module and SPI/QSPI by the `QuadMemoryController` in the `./src/` folder. 
 
 ## Timing Constraints
