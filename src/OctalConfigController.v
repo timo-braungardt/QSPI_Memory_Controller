@@ -25,7 +25,7 @@ module OctalConfigController (
     assign CONFIGURATION_VECTOR[`SMCP_SYS_FREQUENCY]   = system_clock_frequency;
     assign CONFIGURATION_VECTOR[`SMCP_MEM_MAX_SEL_LOW] = memory_max_select_low;
 
-    always @(posedge clk) begin : control_register
+    always @(posedge clk or negedge reset_neg) begin : control_register
         if (!reset_neg) begin
             system_clock_frequency <= 32'd20;
             memory_max_select_low <= 32'd4000;
