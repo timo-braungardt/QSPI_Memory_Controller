@@ -144,6 +144,7 @@ def test_quad_spi_controller_model(wave=False):
     sources = [
         proj_path / "../../src/QuadSPIController.v",
         proj_path / "../../src/QuadSPITransmitter.v",
+        proj_path / "../../src/ResetSynchronizer.v",
         proj_path / "../../test/cocotb_wrapper/Quad_SPI_Controller_model_wrapper.v",
         proj_path / required_file,
     ]

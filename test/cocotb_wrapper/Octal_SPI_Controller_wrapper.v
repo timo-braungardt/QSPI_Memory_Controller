@@ -65,13 +65,20 @@ module Octal_SPI_Controller_wrapper #(
         .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR)
     );
 
+    wire sync_reset_neg;
+    ResetSynchronizer ResetInstance(
+        .clk(clk),
+        .async_reset_neg(reset_neg),
+        .o_reset_neg(sync_reset_neg)
+    );
+
     OctalSPIController #(
         .ADDRESS_LENGTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
         .CHIP_TYPE(INFINEON_CHIP)
     ) Controller (
         .clk(clk),
-        .reset_neg(reset_neg),
+        .reset_neg(sync_reset_neg),
         .go(go),
         .CONFIGURATION_VECTOR(CONFIGURATION_VECTOR),
 
@@ -119,7 +126,7 @@ module Octal_SPI_Controller_wrapper #(
         .CSNeg(chip_select_neg),
         .CK(bus_clock),
         .CKn(bus_clock_neg),
-        .RESETNeg(reset_neg)
+        .RESETNeg(sync_reset_neg)
     );
 
 
