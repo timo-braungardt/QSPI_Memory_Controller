@@ -127,13 +127,20 @@ module Octal_Memory_Controller_reference_wrapper #(
     assign #5000 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
     assign spi_i_data_strobe = data_strobe;
 
+    wire sync_reset_neg;
+    ResetSynchronizer ResetInstance(
+        .clk(clk),
+        .async_reset_neg(reset_neg),
+        .o_reset_neg(sync_reset_neg)
+    );
+
     OctalMemoryController #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
         .CHIP_TYPE (INFINEON_CHIP)
     ) Controller (
         .clk  (clk),
-        .reset_neg(reset_neg),
+        .reset_neg(sync_reset_neg),
 
         // SPI Pins
         .o_spi_bus_clock(bus_clock),
@@ -201,7 +208,7 @@ module Octal_Memory_Controller_reference_wrapper #(
         .CSNeg(chip_select_neg),
         .CK(bus_clock),
         .CKn(bus_clock_neg),
-        .RESETNeg(reset_neg)
+        .RESETNeg(sync_reset_neg)
     );
 
 

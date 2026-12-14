@@ -181,7 +181,7 @@ module OctalSPITransmitter #(
     end
 
 
-    always @(posedge clk) begin : clock_register
+    always @(posedge clk or negedge reset_neg) begin : clock_register
         if (~reset_neg) begin
             bus_clock_reg <= 0;
             bus_clock_p2_reg <= 0;
@@ -275,7 +275,7 @@ module OctalSPITransmitter #(
     end
 
 
-    always @(posedge clk) begin : state_machine_register
+    always @(posedge clk or negedge reset_neg) begin : state_machine_register
         if (~reset_neg) begin
             state_reg <= IDLE;
             count_reg <= 0;
@@ -351,7 +351,7 @@ module OctalSPITransmitter #(
     end
 
 
-    always @(posedge clk) begin : data_register
+    always @(posedge clk or negedge reset_neg) begin : data_register
         if (~reset_neg) begin
             data_out_reg <= 0;
             write_valid_reg_p2 <= 0;

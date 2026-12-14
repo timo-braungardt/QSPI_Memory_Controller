@@ -71,12 +71,20 @@ module top #(
     wire axi_rready;
 
     wire sys_clk;
+    wire sync_reset_neg;
 
 
     clk_wiz_0 mmcm (
         .clk_out1(sys_clk),
-        .reset(reset),
+        .reset(~sync_reset_neg),
         .clk_in1(clk)
+    );
+
+
+    ResetSynchronizer Synchronizer (
+        .clk(sys_clk),
+        .async_reset_neg(reset),
+        .o_reset_neg(sync_reset_neg)
     );
 
 
@@ -105,7 +113,7 @@ module top #(
         .CHIP_TYPE (APMEMORY_CHIP)
     ) Controller (
         .clk(sys_clk),
-        .reset_neg(~reset),
+        .reset_neg(sync_reset_neg),
 
         // SPI Pins
         .o_spi_bus_clock(o_spi_bus_clock),
@@ -162,7 +170,7 @@ module top #(
 
     jtag_axi_0 JTAG_AXI_Module (
         .aclk(sys_clk),
-        .aresetn(~reset),
+        .aresetn(sync_reset_neg),
 
         .m_axi_awid(axi_awid),
         .m_axi_awaddr(axi_awaddr),

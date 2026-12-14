@@ -125,6 +125,7 @@ def test_quad_memory_controller_model(wave=False):
         proj_path / "../../src/QuadSPITransmitter.v",
         proj_path / "../../src/AXIInterface.v",
         proj_path / "../../src/QuadMemoryController.v",
+        proj_path / "../../src/ResetSynchronizer.v",
         proj_path / "../../test/cocotb_wrapper/Quad_Memory_Controller_model_wrapper.v",
         proj_path / required_file,
     ]

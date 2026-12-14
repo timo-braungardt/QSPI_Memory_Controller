@@ -18,7 +18,7 @@ async def reset_dut(dut):
     dut.reset_neg.value = 0
     await ClockCycles(dut.clk, 4, rising=True)
     dut.reset_neg.value = 1
-    await ClockCycles(dut.clk, 1, rising=True)
+    await ClockCycles(dut.clk, 3, rising=True)
 
 
 async def wait_for_idle(dut):
@@ -363,6 +363,7 @@ def test_quad_spi_transmitter():
     sim = os.getenv("SIM", "icarus")
     proj_path = Path(__file__).resolve().parent
     sources = [proj_path / "../../src/QuadSPITransmitter.v", 
+               proj_path / "../../src/ResetSynchronizer.v",
                proj_path / "../../test/cocotb_wrapper/Quad_SPI_Transmitter_wrapper.v"]
 
     runner = get_runner(sim)

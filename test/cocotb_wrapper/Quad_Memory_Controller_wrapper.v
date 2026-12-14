@@ -83,13 +83,20 @@ module Quad_Memory_Controller_wrapper #(
     assign io_spi_data2 = (spi_data_output_enable) ? (spi_quad_mode_output_enable) ? spi_o_data[2] : 1'bZ : 1'bZ;
     assign io_spi_data3 = (spi_data_output_enable) ? (spi_quad_mode_output_enable) ? spi_o_data[3] : 1'bZ : 1'bZ;
 
+    wire sync_reset_neg;
+    ResetSynchronizer ResetInstance(
+        .clk(clk),
+        .async_reset_neg(reset_neg),
+        .o_reset_neg(sync_reset_neg)
+    );
+
 
     QuadMemoryController #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH)
     ) Controller (
         .clk  (clk),
-        .reset_neg(reset_neg),
+        .reset_neg(sync_reset_neg),
 
         // SPI Pins
         .o_spi_bus_clock(o_spi_bus_clock),

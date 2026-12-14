@@ -13,6 +13,13 @@ In simulation, the octal data out has to be delayed relative to the bus clock.
 At the moment the OSPI memory controller has a valid bitstream with an 50MHz system clock.
 This gives a transfer speed of 47MiB/sec.
 
+## Resets
+The reset for the modules is a asynchronous reset with an synchronous re-enable on the clock edge.
+This is done with the `ResetSynchronizer`.
+
+This reset type is used for ASIC design.
+If you want to use this repo for an FPGA design, you can change all `always @(posedge clk or negedge reset_neg)` to `always @(posedge clk)`
+
 ### Code Formating
 For Verilog the [Verible formater](https://open-vsx.org/extension/bmpenuelas/systemverilog-formatter-vscode) was used with the settings:
 ```

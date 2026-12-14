@@ -23,7 +23,7 @@ async def reset_dut(dut):
     dut.reset_neg.value = 0
     await ClockCycles(dut.clk, 4, rising=True)
     dut.reset_neg.value = 1
-    await ClockCycles(dut.clk, 1, rising=True)
+    await ClockCycles(dut.clk, 3, rising=True)
 
 
 async def wait_for_idle(dut):
@@ -193,6 +193,7 @@ def test_quad_memory_controller():
         proj_path / "../../src/QuadSPITransmitter.v",
         proj_path / "../../src/AXIInterface.v",
         proj_path / "../../src/QuadMemoryController.v",
+        proj_path / "../../src/ResetSynchronizer.v",
         proj_path / "../../test/cocotb_wrapper/Quad_Memory_Controller_wrapper.v",
     ]
 

@@ -141,6 +141,7 @@ def test_octal_memory_controller_reference_model(wave=False):
         proj_path / "../../src/AXIInterface/AXIWriteResponse.v",
         proj_path / "../../src/AXIInterface/AXIReadRequest.v",
         proj_path / "../../src/AXIInterface/AXIReadData.v",
+        proj_path / "../../src/ResetSynchronizer.v",
         proj_path / "../../test/cocotb_wrapper/Octal_Memory_Controller_reference_wrapper.v",
         proj_path / required_file,
     ]
