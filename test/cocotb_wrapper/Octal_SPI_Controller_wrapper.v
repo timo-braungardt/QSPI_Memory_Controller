@@ -54,13 +54,20 @@ module Octal_SPI_Controller_wrapper #(
     assign #1 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
     assign spi_i_data_strobe = data_strobe;
 
+    wire sync_reset_neg;
+    ResetSynchronizer ResetInstance(
+        .clk(clk),
+        .async_reset_neg(reset_neg),
+        .o_reset_neg(sync_reset_neg)
+    );
+
     OctalSPIController #(
         .ADDRESS_LENGTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
         .CHIP_TYPE(INFINEON_CHIP)
     ) Controller (
         .clk(clk),
-        .reset_neg(reset_neg),
+        .reset_neg(sync_reset_neg),
         .go(go),
 
         .i_address(i_address),
@@ -107,7 +114,7 @@ module Octal_SPI_Controller_wrapper #(
         .CSNeg(chip_select_neg),
         .CK(bus_clock),
         .CKn(bus_clock_neg),
-        .RESETNeg(reset_neg)
+        .RESETNeg(sync_reset_neg)
     );
 
 

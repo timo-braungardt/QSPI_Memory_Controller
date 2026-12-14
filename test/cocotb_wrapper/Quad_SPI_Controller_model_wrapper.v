@@ -37,13 +37,20 @@ module Quad_SPI_Controller_model_wrapper #(
     assign data[2] = (spi_data_output_enable) ? (spi_quad_mode_output_enable) ? spi_o_data[2] : 1'bZ : 1'bZ;
     assign data[3] = (spi_data_output_enable) ? (spi_quad_mode_output_enable) ? spi_o_data[3] : 1'bZ : 1'bZ;
 
+    wire sync_reset_neg;
+    ResetSynchronizer ResetInstance(
+        .clk(clk),
+        .async_reset_neg(reset_neg),
+        .o_reset_neg(sync_reset_neg)
+    );
+
 
     QuadSPIController #(
         .ADDRESS_LENGTH(ADDRESS_LENGTH),
         .DATA_WIDTH(DATA_WIDTH)
     ) Controller (
         .clk(clk),
-        .reset_neg(reset_neg),
+        .reset_neg(sync_reset_neg),
         .go(go),
 
         .i_address(i_address),
@@ -66,7 +73,7 @@ module Quad_SPI_Controller_model_wrapper #(
 
     s25hl512t Memory (
         .SCK(bus_clock),
-        .RESETNeg(reset_neg),
+        .RESETNeg(sync_reset_neg),
         .CSNeg(chip_select_neg),
         .SI(data[0]),
         .SO(data[1]),

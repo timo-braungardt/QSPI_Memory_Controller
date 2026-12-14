@@ -106,7 +106,7 @@ module AXIWriteData #(
     end
 
 
-    always @(posedge clk) begin
+    always @(posedge clk or negedge reset_neg) begin
         if (!reset_neg) begin
             state_reg  <= STATE_IDLE;
 

@@ -22,7 +22,7 @@ async def reset_dut(dut):
     dut.reset_neg.value = 0
     await ClockCycles(dut.clk, 2, rising=True)
     dut.reset_neg.value = 1
-    await ClockCycles(dut.clk, 1, rising=True)
+    await ClockCycles(dut.clk, 3, rising=True)
 
 
 async def wait_for_idle(dut):
@@ -420,7 +420,7 @@ def test_quad_spi_controller(data_width):
     """
     sim = os.getenv("SIM", "icarus")
     proj_path = Path(__file__).resolve().parent
-    sources = [proj_path / "../../src/QuadSPIController.v", proj_path / "../../src/QuadSPITransmitter.v", proj_path / "../../test/cocotb_wrapper/Quad_SPI_Controller_wrapper.v"]
+    sources = [proj_path / "../../src/QuadSPIController.v", proj_path / "../../src/QuadSPITransmitter.v", proj_path / "../../test/cocotb_wrapper/Quad_SPI_Controller_wrapper.v", proj_path / "../../src/ResetSynchronizer.v"]
 
     parameters = {}
     parameters["DATA_WIDTH"] = data_width
