@@ -24,3 +24,6 @@ work/
 *.ini
 transcript
 *.wlf
+
+# do not ignore the license files
+!LICENSES/*

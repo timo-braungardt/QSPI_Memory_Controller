@@ -1,0 +1,22 @@
+{ signal: [
+  { name: "clk",           wave: "P............" },
+  { name: "read_pending",  wave: "01....0......" },
+  { name: "write_pending", wave: "01........0.." },
+
+  { name: "read_finish",   wave: "0....10......"},
+  { name: "write_finish",  wave: "0........10.." },
+  {},
+  { name: "pulse_read",    wave: "0.10........." },
+  { name: "pulse_write",   wave: "0......10...." },
+  { name: "state",         wave: "0.4...06..0..", data: ["read", "write"] }
+],
+
+edge: [
+  'a->b'
+],
+
+head:{
+   text:'Read Write AXIArbiter'
+ }
+}
+

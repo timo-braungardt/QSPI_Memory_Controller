@@ -1,0 +1,22 @@
+{ signal: [
+  { name: "clk",              wave: "P......" },
+  { name: "i_read_last_word", wave: "1.....0" },
+  { name: "i_read_ready",     wave: "1.....0" },
+  { name: "o_read_data",      wave: "0.=..40", data: ["a", "A"] },
+  { name: "o_read_valid",     wave: "0....10" },
+  {},
+  { name: "i_read_last_byte", wave: "0...10." },
+  { name: "i_read_ready",     wave: "1....0." },
+  { name: "o_read_data",      wave: "044440.", data: ["a0", "a1", "a2", "a3"] },
+  { name: "o_read_valid",     wave: "01...0." },
+],
+
+edge: [
+  'a->b'
+],
+
+head:{
+   text:'SPIController Datapath Read'
+ }
+}
+

@@ -1,7 +1,15 @@
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+*/
+
 module top #(
     parameter ADDR_WIDTH = 32,
     parameter DATA_WIDTH = 32,
-    parameter ID_WIDTH = 1
+    parameter ID_WIDTH   = 1
 ) (
     input clk,
     input reset,
@@ -61,30 +69,23 @@ module top #(
     wire axi_rlast;
     wire axi_rvalid;
     wire axi_rready;
-    
+
     wire sys_clk;
-    wire sync_reset_neg;
 
 
     clk_wiz_0 mmcm (
-        .clk_out1(sys_clk),          
-        .reset(~sync_reset_neg),
+        .clk_out1(sys_clk),
+        .reset(reset),
         .clk_in1(clk)
     );
 
 
-    ResetSynchronizer Synchronizer (
-        .clk(clk),
-        .async_reset_neg(reset),
-        .o_reset_neg(sync_reset_neg)
-    );
-    
     wire [7:0] data;
     wire data_strobe;
     wire [7:0] spi_i_data, spi_o_data;
     wire spi_i_data_strobe, spi_o_data_strobe;
     wire spi_data_output_enable, spi_data_strobe_output_enable;
-    
+
     // the #1 delay is necessary for simulation, so that the data changes after the clock edge.
     // in hardware this has to be done with the timing constraints
     assign #1 io_spi_data = (spi_data_output_enable) ? spi_o_data : 8'bz;
@@ -100,10 +101,11 @@ module top #(
     OctalMemoryController #(
         .ADDR_WIDTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
+        .ID_WIDTH  (ID_WIDTH),
         .CHIP_TYPE (APMEMORY_CHIP)
     ) Controller (
-        .clk  (sys_clk),
-        .reset_neg(sync_reset_neg),
+        .clk(sys_clk),
+        .reset_neg(~reset),
 
         // SPI Pins
         .o_spi_bus_clock(o_spi_bus_clock),
@@ -160,7 +162,7 @@ module top #(
 
     jtag_axi_0 JTAG_AXI_Module (
         .aclk(sys_clk),
-        .aresetn(sync_reset_neg),
+        .aresetn(~reset),
 
         .m_axi_awid(axi_awid),
         .m_axi_awaddr(axi_awaddr),

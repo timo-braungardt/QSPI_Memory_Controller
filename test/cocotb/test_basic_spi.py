@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
 import os
 from pathlib import Path
 import cocotb
@@ -240,7 +243,7 @@ def test_basic_spi():
     """
     sim = os.getenv("SIM", "icarus")
     proj_path = Path(__file__).resolve().parent
-    sources = [proj_path / "../../src/BasicSPI.v"]
+    sources = [proj_path / "../../experimental/BasicSPI.v"]
 
     runner = get_runner(sim)
     runner.build(sources=sources, hdl_toplevel="BasicSPI", always=True, waves=True)

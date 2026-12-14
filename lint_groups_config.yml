@@ -1,26 +1,41 @@
 # Files with dependencies are set up to be linted by the verilator CI job
 groups:
+  - top: AXIInterface
+    files:
+      - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
+      - src/AXIInterface/AXIWriteRequest.v
+      - src/AXIInterface/AXIWriteData.v
+      - src/AXIInterface/AXIWriteResponse.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
   - top: Basic_AXI_SPI
     files: 
-      - src/Basic_AXI_SPI.v
-      - src/BasicSPI.v
-  - top: SPIController
+      - experimental/Basic_AXI_SPI.v
+      - experimental/BasicSPI.v
+  - top: QuadSPIController
     files: 
-      - src/SPIController.v
-      - src/SPITransmitter.v
-  - top: MemoryController
+      - src/QuadSPIController.v
+      - src/QuadSPITransmitter.v
+  - top: QuadMemoryController
     files: 
-      - src/MemoryController.v
-      - src/SPIController.v
-      - src/SPITransmitter.v
+      - src/QuadMemoryController.v
+      - src/QuadSPIController.v
+      - src/QuadSPITransmitter.v
       - src/AXIInterface.v
   - top: OctalMemoryController
     files: 
       - src/OctalMemoryController.v
-      - src/OSPIController.v 
-      - src/OctalSPI.v
-      - src/AXIInterface.v
-  - top: OSPIController
+      - src/OctalSPIController.v 
+      - src/OctalSPITransmitter.v
+      - src/AXIInterface/AXIInterface.v
+      - src/AXIInterface/AXIArbiter.v
+      - src/AXIInterface/AXIWriteRequest.v
+      - src/AXIInterface/AXIWriteData.v
+      - src/AXIInterface/AXIWriteResponse.v
+      - src/AXIInterface/AXIReadRequest.v
+      - src/AXIInterface/AXIReadData.v
+  - top: OctalSPIController
     files: 
-      - src/OSPIController.v
-      - src/OctalSPI.v
+      - src/OctalSPIController.v
+      - src/OctalSPITransmitter.v

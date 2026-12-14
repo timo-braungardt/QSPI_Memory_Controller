@@ -1,8 +1,13 @@
 `timescale 1ns / 100ps
 /*
-Memory Controller
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
 
-Module to wrap all components together and connect the AXI to the SPI Controller.
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+    Module:   Octal Memory Controller
+
+    Module to wrap all components together and connect the AXI to the Octal SPI Controller.
 */
 
 module OctalMemoryController #(
@@ -10,7 +15,7 @@ module OctalMemoryController #(
     parameter DATA_WIDTH = 32,
     parameter STRB_WIDTH = (DATA_WIDTH / 8),
     parameter ID_WIDTH = 8,
-    parameter CHIP_TYPE = -1    // 1 is Infineon, 2 is APMemory
+    parameter CHIP_TYPE = -1  // 1 is Infineon, 2 is APMemory
 ) (
     input clk,
     input reset_neg,
@@ -71,18 +76,22 @@ module OctalMemoryController #(
     input  wire                  s_axi_rready
 );
 
-    wire spi_busy;
-    wire spi_next_word;
-    wire spi_recieved_next_word;
+    wire                  spi_busy;
+    wire                  spi_next_word;
+    wire                  spi_recieved_next_word;
     wire [ADDR_WIDTH-1:0] axi_address;
-    wire [DATA_WIDTH-1:0] axi_data_read;
-    wire [DATA_WIDTH-1:0] axi_data_write;
-    wire axi_write_enable;
-    wire axi_last_word;
-    wire axi_start_transaction;
+    wire [DATA_WIDTH-1:0] spi_read_data;
+    wire [DATA_WIDTH-1:0] axi_write_data;
+    wire                  axi_write_enable;
+    wire                  axi_write_last_word;
+    wire                  axi_read_last_word;
+    wire                  axi_read_ready;
+    wire                  axi_start_transaction;
+    wire [STRB_WIDTH-1:0] axi_wstrb;
+    wire                  axi_write_vaild;
 
 
-    OSPIController #(
+    OctalSPIController #(
         .ADDRESS_LENGTH(ADDR_WIDTH),
         .DATA_WIDTH(DATA_WIDTH),
         .CHIP_TYPE(CHIP_TYPE)
@@ -93,13 +102,18 @@ module OctalMemoryController #(
 
         .i_address(axi_address),
         .i_write_enable(axi_write_enable),
-        .i_last_word(axi_last_word),
-        .i_data_write(axi_data_write),
-        .i_data_word_mask(~s_axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
-        .o_data_read(axi_data_read),
+        .i_write_last_word(axi_write_last_word),
+        .i_write_valid(axi_write_vaild),
+        .i_write_data(axi_write_data),
+        .i_write_data_word_mask(~axi_wstrb), // the axi write strobe signals are inverted to the octal-spi signals
+        .o_write_ready(spi_next_word),
+
+        .i_read_last_word(axi_read_last_word),
+        .i_read_ready(axi_read_ready),
+        .o_read_data(spi_read_data),
+        .o_read_valid(spi_recieved_next_word),
+
         .o_busy(spi_busy),
-        .o_next_word(spi_next_word),
-        .o_recieved_next_word(spi_recieved_next_word),
 
         // SPI Pins
         .o_bus_clock(o_spi_bus_clock),
@@ -124,18 +138,25 @@ module OctalMemoryController #(
         .STRB_WIDTH(STRB_WIDTH)
     ) AXI_Interface (
         .clk(clk),
-        .rst_neg(reset_neg),
+        .reset_neg(reset_neg),
 
         // Control Interface Pins
-        .i_write_word_ready(spi_next_word),
-        .i_read_word_ready(spi_recieved_next_word),
-        .i_busy(spi_busy),
-        .o_last_word(axi_last_word),
-        .o_write_enable(axi_write_enable),
         .o_start_transaction(axi_start_transaction),
         .o_address(axi_address),
-        .o_write_data(axi_data_write),
-        .i_read_data(axi_data_read),
+        .o_write_enable(axi_write_enable),
+
+        .o_write_last_word(axi_write_last_word),
+        .o_write_valid(axi_write_vaild),
+        .o_write_data(axi_write_data),
+        .o_write_data_word_mask(axi_wstrb),
+        .i_write_word_ready(spi_next_word),
+
+        .o_read_last_word(axi_read_last_word),
+        .o_read_ready(axi_read_ready),
+        .i_read_data(spi_read_data),
+        .i_read_valid(spi_recieved_next_word),
+
+        .i_busy(spi_busy),
 
         // AXI Pins
         .s_axi_awid(s_axi_awid),

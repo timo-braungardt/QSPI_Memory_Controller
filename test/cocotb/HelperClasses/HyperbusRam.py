@@ -1,3 +1,10 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+# Class:    HyperbusRam
+#
+# cocotb helper class to simulate a HyperRAM.
+
 import logging
 import cocotb
 from cocotb.triggers import First, FallingEdge, RisingEdge

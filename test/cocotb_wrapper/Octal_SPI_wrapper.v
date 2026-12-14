@@ -1,3 +1,11 @@
+/*
+    SPDX-License-Identifier: MIT
+    SPDX-FileCopyrightText: 2026 Timo Braungardt
+
+    --------------------------------------------------------------------------------------
+    Language: Verilog 2005
+*/
+
 `timescale 1ps / 1ps
 
 module Octal_SPI_wrapper #(
@@ -15,21 +23,25 @@ module Octal_SPI_wrapper #(
     reg clk;
     reg go;
     reg reset_neg = 1'b0;
+    integer test_number = 0;
 
     wire [7:0] data;
     wire bus_clock, bus_clock_neg, chip_select_neg, data_strobe;
     wire [7:0] spi_i_data, spi_o_data;
     wire spi_i_data_strobe, spi_o_data_strobe;
     wire spi_data_output_enable, spi_data_strobe_output_enable;
-    wire i_config_read_data, i_config_write_data,i_config_write_address,o_finish,o_need_next_byte,o_recieved_next_byte;
+    wire i_config_read_data, i_config_write_data,i_config_write_address,o_finish,o_read_valid;
+    wire i_read_ready;
 
     reg [ADDR_WIDTH-1:0] i_address;
     reg [7:0] i_opcode;
-    reg                  i_data_byte_mask;
-    reg [DATA_WIDTH-1:0] i_data_write;
-    reg [DATA_WIDTH-1:0] o_data_read;
+    reg                  i_write_valid;      
+    reg                  i_write_data_mask;
+    reg [DATA_WIDTH-1:0] i_write_data;
+    reg                  o_write_ready;    
+    reg [DATA_WIDTH-1:0] o_read_data;
     reg i_write_enable;
-    reg i_last_byte;
+    reg i_last;
 
     localparam INFINEON_CHIP = 1;
     localparam APMEMORY_CHIP = 2;
@@ -42,7 +54,7 @@ module Octal_SPI_wrapper #(
     assign #1 data_strobe = (spi_data_strobe_output_enable) ? spi_o_data_strobe : 1'bz;
     assign spi_i_data_strobe = data_strobe;
 
-    OctalSPI #(
+    OctalSPITransmitter #(
         .CHIP_TYPE(INFINEON_CHIP)
     ) Controller (
         .clk(clk),
@@ -51,17 +63,21 @@ module Octal_SPI_wrapper #(
 
         .i_address(i_address),
         .i_opcode(i_opcode),
-        .i_last_byte(i_last_byte),
-        .i_data_byte_mask(i_data_byte_mask),
-        .i_data_write(i_data_write),
-        .o_data_read(o_data_read),
+        .i_write_last_byte(i_last),
+        .i_write_valid(i_write_valid),
+        .i_write_data_byte_mask(i_write_data_mask),
+        .i_write_data(i_write_data),
+        .o_write_ready(o_write_ready),
+
         .i_config_read_data(i_config_read_data),
         .i_config_write_data(i_config_write_data),
         .i_config_write_address(i_config_write_address),
         .o_finish(o_finish),
-        .o_need_next_byte(o_need_next_byte),
-        .o_recieved_next_byte(o_recieved_next_byte),
 
+        .i_read_last_byte(i_last),
+        .i_read_ready(i_read_ready),
+        .o_read_data(o_read_data),
+        .o_read_valid(o_read_valid),
 
         .o_bus_clock(bus_clock),
         .o_bus_clock_neg(bus_clock_neg),

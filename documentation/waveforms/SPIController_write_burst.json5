@@ -1,0 +1,24 @@
+{ signal: [
+  { name: "clk",                wave: "P.............." },
+
+  { name: "i_write_last_word",  wave: "0.....1...0...." },
+  { name: "i_write_valid",      wave: "01........0...." },
+  { name: "i_write_data",       wave: "045...6...0....", data: ["A", "B", "C"] },
+  { name: "i_write_mask",       wave: "01........0...." },
+  { name: "o_write_ready",      wave: "1.0..10..10...." },
+  {},
+  { name: "i_write_last_byte",  wave: "0............10" },
+  { name: "i_write_valid",      wave: "0.1...........0" },
+  { name: "i_write_data",       wave: "0.4444555566660", data: ["a0", "a1", "a2", "a3", "b0", "b1", "b2", "b3", "c0", "c1", "c2", "c3"] },
+  { name: "i_write_mask",       wave: "0.1...........0" },
+  { name: "o_write_ready",      wave: "1.............0" },
+],
+
+edge: [
+  'a->b'
+],
+
+head:{
+   text:'SPIController Datapath Burst Write'
+ }
+}

@@ -1,3 +1,11 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+# SPDX-FileCopyrightText: 2021 Spencer Chang
+
+# Class:    SpiFlashMemory
+#
+# cocotb helper class to simulate a SPI Interface.
+
 import logging
 import cocotb
 from cocotbext.spi import SpiSlaveBase, SpiBus, SpiConfig

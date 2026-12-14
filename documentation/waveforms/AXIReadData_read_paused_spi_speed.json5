@@ -1,0 +1,27 @@
+{ signal: [
+  { name: "clk",               wave: "P............." },
+  { name: "o_axi_rlast",       wave: "0...........10" },
+  { name: "i_axi_rready",      wave: "1..0.......1.0" },
+  { name: "o_axi_rdata",       wave: "0.40..5.....60", data: ["A", "B", "C"] },
+  { name: "o_axi_rvalid",      wave: "0.10..1......0" },
+  {},
+  { name: "o_read_last",       wave: "0.....1.....0." },
+  { name: "i_read_data_valid", wave: "010..10..1..0." },
+  { name: "i_read_data",       wave: "040..50..6..0.", data: ["A", "B", "C"] },
+  { name: "o_read_ready",      wave: "1.....0....10." },
+],
+
+edge: [
+  'a->b'
+],
+
+head:{
+   text:'AXIReadData Read Paused SPI Speed'
+ }
+}
+
+// we see that the counter has to work on the handshake of the spi side
+// on axi handshake we take the data and last signal of the spi side and put it out
+
+// data should always flow, when o_read_ready is high, the data and valid should be sampled
+// on the handshake we have to take care of the counter, so we set the last signal correctly

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 Timo Braungardt
+
 import os
 from pathlib import Path
 import cocotb
@@ -117,7 +120,7 @@ def test_hyperbus():
     """
     sim = os.getenv("SIM", "icarus")
     proj_path = Path(__file__).resolve().parent
-    sources = [proj_path / "../../src/Hyperbus.v"]
+    sources = [proj_path / "../../experimental/Hyperbus.v"]
 
     runner = get_runner(sim)
     runner.build(sources=sources, hdl_toplevel="Hyperbus", always=True, waves=True)
